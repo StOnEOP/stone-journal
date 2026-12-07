@@ -153,7 +153,7 @@ export function JournalPage() {
   }
 
   return (
-    <div id="journal-scroll" className="h-full overflow-y-auto">
+    <div id="journal-scroll" className="relative h-full overflow-y-auto">
       {/* Top bar: brand, section jumps, share mode, settings, primary action */}
       <header className="sticky top-0 z-30 bg-bg border-b border-rule">
         <div className="max-w-[1320px] mx-auto px-4 sm:px-6 h-12 flex items-center gap-7">
