@@ -15,8 +15,6 @@ export const ACCOUNT_TYPES = [
 
 export type AccountType = (typeof ACCOUNT_TYPES)[number]['key'];
 
-export const ACCOUNT_TYPE_LABELS = Object.fromEntries(ACCOUNT_TYPES.map((t) => [t.key, t.label])) as Record<AccountType, string>;
-
 export interface AccountDef {
   id: string;
   name: string;
