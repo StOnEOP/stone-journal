@@ -46,6 +46,10 @@ create table if not exists user_settings (
 -- Access -------------------------------------------------------------------
 -- The browser never talks to Supabase directly. Only the server-side API
 -- routes use the anon key, and they require the journal password first.
+-- Newer Supabase projects no longer expose new tables automatically, so grant
+-- the Data API role explicitly. Harmless where the grant already exists.
+grant select, insert, update, delete on table trades, user_settings to anon;
+
 alter table trades enable row level security;
 alter table user_settings enable row level security;
 
