@@ -15,10 +15,12 @@ import { parseCount, spxFromOanda, spxFromYahoo } from './_lib/spx.js';
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   // Synced setups require sign-in so this isn't an open proxy on your domain.
   // The local setup on Vercel has no sign-in; it only serves public index prices.
-  if (process.env.PQ_PUBLIC_LOCAL !== 'true' && !requireAuth(req, res)) return;
+  const local = process.env.PQ_PUBLIC_LOCAL === 'true';
+  if (!local && !requireAuth(req, res)) return;
 
   const count = parseCount(req.query.count);
-  const token = process.env.OANDA_API_TOKEN;
+  // Never spend an OANDA token on an endpoint with no sign-in.
+  const token = local ? undefined : process.env.OANDA_API_TOKEN;
 
   try {
     const candles = token ? await spxFromOanda(token, count) : await spxFromYahoo(count);
