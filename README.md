@@ -49,6 +49,138 @@ through each one step by step, no coding needed.
 Local setups keep each journal in one browser, so download backups from the
 Setup page. A backup also moves a journal from local to synced.
 
+## How to use
+
+The top bar jumps to each part of the page: **Performance**, **Accounts**,
+**Prop** and **Journal**. **Setup**, **Share mode**, **Export image** and **Add
+trade** sit on the right.
+
+### First run
+
+Open **Setup**. A **Get started** list at the top walks you through it and
+disappears when you're done.
+
+1. **Name** your journal (optional).
+2. **Accounts:** click **Add account** for each exchange or broker. Give it a
+   name, a type (perps, spot, futures, stocks or other) and the balance it
+   started with. Click **Save**.
+3. Log your first trade with **Add trade**.
+4. In a local setup, download a backup (see [Backup](#backup)).
+
+### Logging trades
+
+Click **Add trade** in the top bar.
+
+- **Required:** date, account, asset, scalp or swing, long or short, win, loss
+  or break even, risk $ and P&L $.
+- **Followed rules:** untick when you broke your plan.
+- **Partial close:** tick it when part of the position is still open, and
+  enter the % closed.
+- **Notes:** free text.
+- **Details (optional):** setup name, chart link, entry, stop and exit prices,
+  fees (for reference only, P&L stays as you enter it), your emotion, and the
+  demons (mistakes) on this trade.
+
+R is P&L divided by risk, so enter a risk amount on every trade you want
+counted in R stats.
+
+To change a trade, use **Edit** or **Delete** in the trade log. A deleted
+trade can be brought back with **Undo** for a few seconds.
+
+### Performance
+
+- **Account** and range (**90D**, **YTD**, **1Y**, **All**) set what the stats
+  and chart cover.
+- **Stats:** total return, CAGR and Calmar (after a year of history), Sharpe,
+  Sortino, volatility, max drawdown, positive months and correlation to BTC and
+  the S&P 500. Ratios are greyed out under 60 days of history.
+- **Trading:** win rate (hover it to hide the W/L count), profit factor,
+  expectancy in R, and today, this week and this month.
+- **Growth of 1 unit:** your returns against BTC and the S&P 500, with
+  **Linear** or **Log** scale and a drawdown chart underneath.
+- **Monthly returns** and **Performance by month:** every month and year,
+  side by side with the benchmarks.
+
+### Accounts
+
+- The balances table shows each account's starting balance, P&L, current
+  balance and return, grouped by type, with totals.
+- **Deposits & withdrawals:** log money moved in (positive) or out (negative)
+  of an account. It changes the balance but never counts as profit or loss.
+  **Export CSV** downloads the full list.
+- **Edit accounts** opens Setup. Renaming keeps every past trade attached. An
+  account with history can be **archived** (hidden from the trade form and
+  filters, still counted), then deleted permanently with its trades if you
+  want it gone.
+- **Currency** in Setup adds a balance total in your own currency, at the
+  daily European Central Bank rate.
+
+### Prop firms
+
+Prop accounts are tracked separately and never count in your trading totals.
+
+- **Buy evaluation:** firm, account size, fee, add-ons, date and an optional
+  nickname.
+- Each evaluation card has **Passed**, **Failed**, **Add cost** (reset,
+  add-on, fee or refund) and **Delete**.
+- Funded accounts have **Log payout**, **Add cost** and **Close**.
+- Failed and closed accounts move to the archive, where they can be reopened.
+- The stats show net result, spend, payouts, ROI, pass rate and cost per
+  funded account, overall and by firm. **Ledger** lists every transaction.
+
+### Reviewing your trading
+
+- **Calendar:** daily P&L and return. Click a day to filter the trade log to
+  it; click again to clear. Days that hit your daily max loss are marked.
+- **Breakdown:** results in R by setup, asset, scalp or swing, side, rules,
+  emotion, demons, weekday or account. Click a row to filter the trade log to
+  that group.
+- **Trade log:** filter by account, asset, setup, type, side, result, rules,
+  weekday, emotion or demon. **Clear all** resets the filters and **Export
+  CSV** downloads the trades shown.
+- **Demon finder:** tap a cell each time a demon (mistake) shows up. Eight in a
+  row means stop trading for the day. **Reset all** starts over, with Undo.
+
+### Risk rules
+
+Set them in Setup. They warn you and never block a trade.
+
+- **Daily max loss:** once your realized loss across all accounts reaches it
+  for the day, a banner tells you to stop.
+- **Max scalps per account per day:** the trade form shows how many you've
+  taken today.
+
+### Share mode
+
+Turn on **Share mode** in the top bar, or press **Shift+P**. Every dollar
+amount is hidden and only percentages and R remain, so screenshots are safe to
+post.
+
+### Export image
+
+**Export image** saves any mix of **Performance**, **Account balances** and
+**Prop firms** as one PNG. **Hide dollar amounts** is on by default, the same
+as share mode. Buttons and links are left out of the image.
+
+### Backup
+
+In **Setup > Backup**:
+
+- **Download backup** saves every trade and setting as one file.
+- **Restore from a backup file** only adds: trades already in the journal are
+  skipped and nothing is deleted. If the journal already has its own accounts
+  or settings, you choose whether to keep them.
+
+A local setup keeps your journal in one browser at one address, so download
+backups regularly. Restoring a backup is also how you move from a local setup
+to synced.
+
+### Signing in (synced setup)
+
+Sign in with the `AUTH_PASSWORD` you chose during setup. You stay signed in on
+that browser for 30 days. If you forget it, see
+[Your password](docs/SETUP.md#your-password-synced-setup).
+
 ## Security model
 
 - **Synced:** one journal per deployment, protected by a single password
