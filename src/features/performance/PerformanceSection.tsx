@@ -35,8 +35,6 @@ interface Props {
   config: JournalConfig;
   /** Rendered between the portfolio KPIs and the chart (the trading KPI row). */
   afterKpis?: React.ReactNode;
-  /** Opens the Setup page (where the S&P 500 data key is entered). */
-  onOpenSetup?: () => void;
 }
 
 type Range = '90D' | 'YTD' | '1Y' | 'ALL';
@@ -78,7 +76,7 @@ function benchView(rows: BenchmarkRow[] | null): BenchView | null {
   };
 }
 
-export function PerformanceSection({ trades, payouts, config, afterKpis, onOpenSetup }: Props) {
+export function PerformanceSection({ trades, payouts, config, afterKpis }: Props) {
   const [account, setAccount] = useState<Account | 'all'>('all');
   const [range, setRange] = useState<Range>('ALL');
   const [logScale, setLogScale] = useState(false);
@@ -221,7 +219,7 @@ export function PerformanceSection({ trades, payouts, config, afterKpis, onOpenS
               value={c?.value != null ? c.value.toFixed(2) : '—'}
               dim={c?.value == null}
               sub={
-                bench.errors[k] ? <BenchmarkUnavailable bench={k} reason={bench.errors[k]} onOpenSetup={onOpenSetup} />
+                bench.errors[k] ? <BenchmarkUnavailable bench={k} />
                   : !c ? (bench.loading ? 'Loading…' : 'No data')
                     : empty ? 'No trades yet'
                       : c.value == null ? (c.n < MIN_DAYS_CORRELATION ? `Needs ${MIN_DAYS_CORRELATION} days (${c.n} so far)` : 'Not enough variation yet')
@@ -277,12 +275,8 @@ function sampleSub(days: number): string {
   return days >= MIN_DAYS_RELIABLE ? `${days} days` : `${days}/${MIN_DAYS_RELIABLE} days, low sample`;
 }
 
-/** Why a benchmark has no data, with a pointer to how to turn it on. */
-function BenchmarkUnavailable({ bench, reason, onOpenSetup }: { bench: BenchmarkKey; reason?: string; onOpenSetup?: () => void }) {
+/** Why a benchmark has no data, with a pointer to the guide for the S&P 500. */
+function BenchmarkUnavailable({ bench }: { bench: BenchmarkKey }) {
   if (bench !== 'spx') return <>Data unavailable</>;
-  const link = 'underline underline-offset-4 hover:text-fg';
-  if (reason === 'not configured' && onOpenSetup) {
-    return <button type="button" onClick={onOpenSetup} className={link} data-capture-hide>Add a free data key in Setup</button>;
-  }
-  return <a href={SPX_GUIDE_URL} target="_blank" rel="noreferrer" className={link}>Data unavailable</a>;
+  return <a href={SPX_GUIDE_URL} target="_blank" rel="noreferrer" className="underline underline-offset-4 hover:text-fg">Data unavailable</a>;
 }

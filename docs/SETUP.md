@@ -125,30 +125,22 @@ walks you through these, and disappears when you're done:
 
 ## S&P 500 benchmark
 
-Performance compares your returns with BTC and the S&P 500. BTC prices come
-from Hyperliquid and need no setup. The S&P 500 needs a price source:
+Performance compares your returns with BTC and the S&P 500. Both work out of
+the box in every setup, with no keys or accounts:
 
-**Synced setup.** It works out of the box: prices come from Yahoo Finance, with
-no key. That source is unofficial and can stop working without notice. For a
-steadier source, use OANDA:
+- **BTC** prices come from Hyperliquid.
+- **S&P 500** prices come from Yahoo Finance, fetched by your own copy (the
+  Vercel function, or the small server `npm start` runs). Yahoo Finance is
+  free but unofficial, so it can change or stop working without notice.
+
+**Optional, synced setup only: a steadier S&P 500 source.** If Yahoo Finance
+stops working for you, use OANDA instead:
 
 1. Open a free practice (demo) account at [OANDA](https://www.oanda.com).
 2. In OANDA's account settings, generate an API token.
 3. In Vercel, open your project, go to **Settings > Environment Variables**,
    and add `OANDA_API_TOKEN` with the token.
 4. Redeploy: **Deployments**, the three dots on the latest one, **Redeploy**.
-
-**Local setups.** A browser can't read Yahoo Finance directly, so the local
-version uses [Twelve Data](https://twelvedata.com), which has a free plan:
-
-1. Sign up for the free plan at twelvedata.com.
-2. Copy your API key from the Twelve Data dashboard.
-3. In PQ Journal, open **Setup > S&P 500 comparison**, paste the key and
-   click **Save key**, then reload the page.
-
-The local version tracks the S&P 500 through **SPY**, the fund that follows the
-index, so it is labelled SPY. The key is saved in that browser only and is
-never included in backups.
 
 ## Moving between setups
 
@@ -204,9 +196,9 @@ without errors. Running it again is safe.
 projects after about a week without activity. Open the project in Supabase and
 restore it. Your data is kept.
 
-**S&P 500 shows "Data unavailable".** In the synced setup, Yahoo Finance may be
-down or blocking requests: add an OANDA token (above). In a local setup, check
-the Twelve Data key on the Setup page.
+**S&P 500 shows "Data unavailable".** Yahoo Finance may be down or blocking
+requests. It usually comes back on its own. In the synced setup you can add an
+OANDA token instead (see [S&P 500 benchmark](#sp-500-benchmark)).
 
 ## For developers
 

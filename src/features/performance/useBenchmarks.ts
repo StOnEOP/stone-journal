@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { CloseMap } from '@/features/performance/metrics';
-import { fetchBenchmark, SPX_LABEL, type Candle } from '@/features/performance/benchmarkSources';
+import { fetchBenchmark, type Candle } from '@/features/performance/benchmarkSources';
 
 // Daily closes for the journal's benchmarks: BTC and the S&P 500 (sources in
 // benchmarkSources.ts). Keyed by the date the candle closes on: Hyperliquid
@@ -10,7 +10,7 @@ import { fetchBenchmark, SPX_LABEL, type Candle } from '@/features/performance/b
 
 export type BenchmarkKey = 'btc' | 'spx';
 
-export const BENCHMARK_LABELS: Record<BenchmarkKey, string> = { btc: 'BTC', spx: SPX_LABEL };
+export const BENCHMARK_LABELS: Record<BenchmarkKey, string> = { btc: 'BTC', spx: 'SPX' };
 // Benchmarks stay grey so the one accent colour always means "you".
 export const BENCH_COLORS: Record<BenchmarkKey, string> = { btc: '#9a9a9a', spx: '#555555' };
 

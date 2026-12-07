@@ -217,7 +217,6 @@ export function JournalPage() {
                 trades={journal.trades}
                 payouts={journal.payouts}
                 config={journal.config}
-                onOpenSetup={() => openSettings()}
                 afterKpis={
                   <TradingStats
                     stats={journal.stats}

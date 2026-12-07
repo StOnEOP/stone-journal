@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { TextButton } from '@/ui/primitives';
 import { cx } from '@/ui/classes';
 import { LOCAL_MODE } from '@/lib/mode';
-import { getSpxApiKey } from '@/features/performance/benchmarkSources';
 import { lastBackupAt } from '@/features/backup/backup';
 
 const DISMISS_KEY = 'pq-get-started-dismissed';
@@ -33,7 +32,6 @@ export function GetStarted({ hasAccounts, hasTrades, onAddAccount, onAddTrade, o
   ];
   if (LOCAL_MODE) {
     steps.push({ done: lastBackupAt() != null, label: 'Download a backup. Your journal lives only in this browser', action: 'Go to Backup', onClick: () => onJump('setup-backup') });
-    steps.push({ done: getSpxApiKey() !== '', label: 'Compare against the S&P 500 with a free data key', action: 'Go to S&P 500', onClick: () => onJump('setup-spx'), optional: true });
   }
 
   const required = steps.filter((s) => !s.optional);
