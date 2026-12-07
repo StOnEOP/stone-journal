@@ -123,7 +123,8 @@ Open **Setup** in the top bar. A **Get started** list at the top of that page
 walks you through these, and disappears when you're done:
 
 1. Name your journal and add each exchange or broker you trade on, with its
-   type and starting balance. Click **Save**.
+   type and starting balance. If you think in a currency other than USD, pick
+   it under **Currency** to see your balance total in it too. Click **Save**.
 2. Log your first trade with **Add trade**. Performance, balances and trade
    review fill in from there.
 3. **Local setups only:** download a backup.

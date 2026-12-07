@@ -4,6 +4,7 @@ import {
   DEFAULT_DEMON_STATE,
   DEFAULT_JOURNAL_CONFIG,
   DEFAULT_JOURNAL_NAME,
+  HOME_CURRENCIES,
   MAX_JOURNAL_NAME,
   DEMONS,
   type DemonKey,
@@ -63,7 +64,11 @@ function mergeConfig(partial: unknown): JournalConfig {
     typeof p.maxDailyLoss === 'number' && Number.isFinite(p.maxDailyLoss) && p.maxDailyLoss > 0 ? p.maxDailyLoss : null;
   // The old manual stocks value (config.stocks) is dropped: stocks are now a normal account type.
   const name = typeof p.name === 'string' && p.name.trim() ? p.name.trim().slice(0, MAX_JOURNAL_NAME) : DEFAULT_JOURNAL_NAME;
-  return { name, accounts, maxScalpsPerDay, maxDailyLoss };
+  // Configs saved before this setting existed always showed a CAD total; keep that.
+  const homeCurrency = p.homeCurrency === undefined ? 'CAD'
+    : typeof p.homeCurrency === 'string' && (HOME_CURRENCIES as readonly string[]).includes(p.homeCurrency) ? p.homeCurrency
+      : null;
+  return { name, accounts, maxScalpsPerDay, maxDailyLoss, homeCurrency };
 }
 
 function saveLocalConfig(cfg: JournalConfig) {

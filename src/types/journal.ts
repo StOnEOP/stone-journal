@@ -97,6 +97,8 @@ export interface JournalConfig {
   maxScalpsPerDay: number;
   /** Stop-trading line: total realized loss across accounts in one day, USD. null = off. */
   maxDailyLoss: number | null;
+  /** Second currency for the balances total (ISO code, e.g. "EUR"). null = USD only. */
+  homeCurrency: string | null;
 }
 
 export interface Payout {
@@ -139,4 +141,14 @@ export const DEFAULT_JOURNAL_CONFIG: JournalConfig = {
   maxScalpsPerDay: 3,
   maxDailyLoss: null,
   name: DEFAULT_JOURNAL_NAME,
+  homeCurrency: null,
 };
+
+/**
+ * Currencies the balances total can be shown in: the ones the free
+ * exchange-rate source (Frankfurter, European Central Bank rates) publishes.
+ */
+export const HOME_CURRENCIES = [
+  'AUD', 'BGN', 'BRL', 'CAD', 'CHF', 'CNY', 'CZK', 'DKK', 'EUR', 'GBP', 'HKD', 'HUF', 'IDR', 'ILS', 'INR',
+  'ISK', 'JPY', 'KRW', 'MXN', 'MYR', 'NOK', 'NZD', 'PHP', 'PLN', 'RON', 'SEK', 'SGD', 'THB', 'TRY', 'ZAR',
+] as const;

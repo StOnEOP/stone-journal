@@ -20,7 +20,8 @@ database.
   and this month.
 - **Accounts:** add the exchanges and brokers you use (perps, spot, futures,
   stocks). Balances group by type with deposits and withdrawals tracked
-  separately from P&L. Archive or permanently delete accounts.
+  separately from P&L. Archive or permanently delete accounts. Optionally
+  show the balance total in your own currency too.
 - **Prop firms:** evaluations, pass rate, payouts and ROI, kept out of your
   trading totals.
 - **Trade review:** trade log with filters, calendar, breakdown by setup, asset,

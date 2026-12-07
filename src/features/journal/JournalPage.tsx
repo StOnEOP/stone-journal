@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTradeJournal } from '@/features/journal/useTradeJournal';
-import { useUsdCad } from '@/features/accounts/useFxRate';
+import { useFxRate } from '@/features/accounts/useFxRate';
 import { PerformanceSection } from '@/features/performance/PerformanceSection';
 import { TradingStats } from '@/features/performance/TradingStats';
 import { AccountBalances } from '@/features/accounts/AccountBalances';
@@ -45,7 +45,7 @@ function todayLocal(): string {
 
 export function JournalPage() {
   const journal = useTradeJournal();
-  const fx = useUsdCad();
+  const fx = useFxRate(journal.config.homeCurrency);
   const prop = usePropFirms();
   const [view, setView] = useState<View>('journal');
   const [settingsNotice, setSettingsNotice] = useState<string | null>(null);

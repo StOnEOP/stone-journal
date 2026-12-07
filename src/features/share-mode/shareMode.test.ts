@@ -29,6 +29,7 @@ const config: JournalConfig = {
   ],
   maxScalpsPerDay: 3,
   maxDailyLoss: 246.81,
+  homeCurrency: 'EUR',
 };
 
 const trades: Trade[] = [
@@ -70,7 +71,7 @@ const noop = () => {};
 
 const views: Record<string, () => ReactElement> = {
   balances: () => h(AccountBalances, {
-    stats, config, fx: { rate: 1.4269, date: today, loading: false, error: null },
+    stats, config, fx: { currency: 'EUR', rate: 0.9213, date: today, loading: false, error: null },
     onManageCashFlow: noop, onOpenSettings: noop,
   }),
   tradingKpis: () => h(TradingStats, { stats, trades, payouts, config }),
@@ -105,8 +106,8 @@ function render(view: () => ReactElement, share: boolean): string {
   return renderToStaticMarkup(h(ShareModeProvider, { initial: share, children: view() }));
 }
 
-// "$" followed by a digit, any CAD amount, or any fixture amount's digits.
-const LEAKS = [/\$\s?-?\d/, /C\$/, /7,314|8,457|4,321|641\.93|187\.59|1,516|213\.47|15,771|14,709|454\.34|137\.29|61\.73|913\.47|3\.97/];
+// "$" followed by a digit, any euro or CAD amount, or any fixture amount's digits.
+const LEAKS = [/\$\s?-?\d/, /C\$/, /€/, /7,314|8,457|4,321|641\.93|187\.59|1,516|213\.47|15,771|14,709|454\.34|137\.29|61\.73|913\.47|3\.97/];
 
 describe('share mode hides every dollar amount', () => {
   for (const [name, view] of Object.entries(views)) {

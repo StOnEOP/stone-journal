@@ -13,8 +13,13 @@ export function fmtUsd(v: number, opts: { signed?: boolean; decimals?: number } 
   return `${sign}$${Math.abs(v).toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}`;
 }
 
-export function fmtCad(v: number): string {
-  return `C$${v.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+/** Amount in any ISO currency, e.g. fmtCurrency(1234.5, 'EUR') → "€1,234.50". */
+export function fmtCurrency(v: number, code: string): string {
+  try {
+    return new Intl.NumberFormat(undefined, { style: 'currency', currency: code }).format(v);
+  } catch {
+    return `${code} ${v.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  }
 }
 
 /** Fraction → percent string. 0.123 → "12.30%" (signed adds "+"). */

@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { ACCOUNT_TYPES, DEFAULT_JOURNAL_NAME, MAX_JOURNAL_NAME, type AccountDef, type AccountType, type JournalConfig, type Payout, type Trade } from '@/types/journal';
+import { ACCOUNT_TYPES, DEFAULT_JOURNAL_NAME, HOME_CURRENCIES, MAX_JOURNAL_NAME, type AccountDef, type AccountType, type JournalConfig, type Payout, type Trade } from '@/types/journal';
 import { useShareMode } from '@/features/share-mode/context';
 import { SHARE_BLUR } from '@/lib/format';
 import { accountUsage, MAX_ACCOUNT_NAME, newAccountId, validateAccounts } from '@/features/accounts/accounts';
@@ -10,6 +10,14 @@ import { BenchmarkRow } from '@/features/settings/BenchmarkRow';
 import { BackupRow } from '@/features/backup/BackupRow';
 import { LOCAL_MODE } from '@/lib/mode';
 import { GetStarted } from '@/features/onboarding/GetStarted';
+
+const currencyNames = (() => {
+  try { return new Intl.DisplayNames(undefined, { type: 'currency' }); } catch { return null; }
+})();
+
+function currencyName(code: string): string {
+  return currencyNames?.of(code) ?? code;
+}
 
 function jump(id: string) {
   document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -43,6 +51,7 @@ export function SettingsPage({ config, trades, payouts, notice, onSave, onDelete
   const [maxDailyLoss, setMaxDailyLoss] = useState(config.maxDailyLoss != null ? String(config.maxDailyLoss) : '');
   const [maxScalps, setMaxScalps] = useState(String(config.maxScalpsPerDay));
   const [name, setName] = useState(config.name);
+  const [homeCurrency, setHomeCurrency] = useState(config.homeCurrency ?? '');
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [confirmLeave, setConfirmLeave] = useState(false);
@@ -74,10 +83,11 @@ export function SettingsPage({ config, trades, payouts, notice, onSave, onDelete
         accounts: list,
         maxDailyLoss: loss,
         maxScalpsPerDay: Number.isFinite(scalps) ? scalps : config.maxScalpsPerDay,
+        homeCurrency: homeCurrency || null,
       },
       error: err,
     };
-  }, [accounts, maxDailyLoss, maxScalps, name, config]);
+  }, [accounts, maxDailyLoss, maxScalps, name, homeCurrency, config]);
 
   const dirty = JSON.stringify(next.config) !== JSON.stringify(config);
   const balanceChanged = accounts.some((a) => {
@@ -176,6 +186,17 @@ export function SettingsPage({ config, trades, payouts, notice, onSave, onDelete
             onChange={(e) => { setSaved(false); setName(e.target.value); }}
           />
           <span className="block mt-1 text-[12px] text-fg-3">Leave empty to use {DEFAULT_JOURNAL_NAME}.</span>
+        </label>
+      </Row>
+
+      <Row title="Currency" description="Trades and balances are in USD. Optionally also show your balance total in your own currency.">
+        <label className="block w-72 max-w-full">
+          <span className="sr-only">Second currency for the balance total</span>
+          <Select value={homeCurrency} onChange={(e) => { setSaved(false); setHomeCurrency(e.target.value); }}>
+            <option value="">USD only</option>
+            {HOME_CURRENCIES.map((c) => <option key={c} value={c}>{c} · {currencyName(c)}</option>)}
+          </Select>
+          <span className="block mt-1 text-[12px] text-fg-3">Converted at the daily European Central Bank rate. Hidden in share mode.</span>
         </label>
       </Row>
 

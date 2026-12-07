@@ -22,6 +22,7 @@ const config: JournalConfig = {
   ],
   maxScalpsPerDay: 3,
   maxDailyLoss: null,
+  homeCurrency: null,
 };
 
 function trade(date: string, pnl: number, account: Trade['account'] = 'nado', risk = 10): Trade {

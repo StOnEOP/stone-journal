@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { JournalConfig, AccountType } from '@/types/journal';
 import type { AccountStats, JournalStats } from '@/features/journal/useTradeJournal';
-import type { UsdCadResult } from '@/features/accounts/useFxRate';
+import type { FxResult } from '@/features/accounts/useFxRate';
 import { useShareMode } from '@/features/share-mode/context';
 import { fmtPct, pnlColor } from '@/lib/format';
 import { accountDef, accountName, groupByType } from '@/features/accounts/accounts';
@@ -12,7 +12,7 @@ import { cx } from '@/ui/classes';
 interface Props {
   stats: JournalStats;
   config: JournalConfig;
-  fx: UsdCadResult;
+  fx: FxResult;
   onManageCashFlow: () => void;
   onOpenSettings: () => void;
 }
@@ -50,7 +50,7 @@ export function AccountBalances({ stats, config, fx, onManageCashFlow, onOpenSet
   const tradeReturnPct = stats.totalStartingBalance > 0 ? tradePnL / stats.totalStartingBalance : 0;
 
   const totalUsd = stats.totalCurrentBalance;
-  const totalCad = fx.rate ? totalUsd * fx.rate : null;
+  const totalOther = fx.rate ? totalUsd * fx.rate : null;
 
   // In share mode, Current shows each line's share of the USD total.
   const share = (usd: number) => (totalUsd > 0 ? usd / totalUsd : null);
@@ -127,25 +127,26 @@ export function AccountBalances({ stats, config, fx, onManageCashFlow, onOpenSet
               <Td total><Money usd={totalUsd} pct={shareMode ? 1 : null} /></Td>
               <Td total className={pnlColor(tradeReturnPct)}>{fmtPct(tradeReturnPct, { signed: true })}</Td>
             </tr>
-            {!shareMode && (
+            {fx.currency && !shareMode && (
               <tr className="font-bold">
-                <Td className="text-left">Total CAD</Td>
+                <Td className="text-left">Total {fx.currency}</Td>
                 <Td className="text-fg-3 font-normal">—</Td>
                 <Td className="text-fg-3 font-normal">—</Td>
-                <Td>{totalCad != null ? <Money cad={totalCad} /> : <span className="text-fg-3">—</span>}</Td>
+                <Td>{totalOther != null ? <Money other={{ amount: totalOther, currency: fx.currency }} /> : <span className="text-fg-3">—</span>}</Td>
                 <Td className="text-fg-3 font-normal">—</Td>
               </tr>
             )}
           </tbody>
         </table>
       </div>
-      <p className="mt-3 text-[12px] text-fg-3">
-        {fx.rate
-          ? `USD/CAD ${fx.rate.toFixed(4)} as of ${fx.date ?? '—'}`
-          : fx.loading ? 'Fetching FX...'
-            : fx.error ? 'FX unavailable, totals shown without conversion'
-              : 'FX rate pending'}
-      </p>
+      {fx.currency && (
+        <p className="mt-3 text-[12px] text-fg-3">
+          {fx.rate
+            ? `USD/${fx.currency} ${fx.rate.toFixed(4)} as of ${fx.date ?? '—'}`
+            : fx.loading ? 'Fetching exchange rate...'
+              : `${fx.currency} rate unavailable right now`}
+        </p>
+      )}
     </Section>
   );
 }

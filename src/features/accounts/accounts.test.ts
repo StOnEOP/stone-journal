@@ -11,7 +11,7 @@ const def = (id: string, name: string, extra: Partial<AccountDef> = {}): Account
   ({ id, name, type: 'perps', startingBalance: 1000, archived: false, ...extra });
 
 const config = (accounts: AccountDef[]): JournalConfig =>
-  ({ name: 'PQ Journal', accounts, maxScalpsPerDay: 3, maxDailyLoss: null });
+  ({ name: 'PQ Journal', accounts, maxScalpsPerDay: 3, maxDailyLoss: null, homeCurrency: null });
 
 const trade = (account: string, pnl: number, date = '2026-11-02'): Trade => ({
   id: `${account}-${pnl}-${date}`, trade_date: date, account, asset: 'BTC', trade_num: null, trade_type: 'scalp',
