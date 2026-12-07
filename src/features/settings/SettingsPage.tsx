@@ -5,6 +5,10 @@ import { SHARE_BLUR } from '@/lib/format';
 import { accountUsage, MAX_ACCOUNT_NAME, newAccountId, validateAccounts } from '@/features/accounts/accounts';
 import { Button, Input, PrimaryButton, Section, Select, TextButton } from '@/ui/primitives';
 import { cx } from '@/ui/classes';
+import { Row } from '@/features/settings/Row';
+import { BenchmarkRow } from '@/features/settings/BenchmarkRow';
+import { BackupRow } from '@/features/backup/BackupRow';
+import { LOCAL_MODE } from '@/lib/mode';
 
 interface Props {
   config: JournalConfig;
@@ -284,6 +288,15 @@ export function SettingsPage({ config, trades, payouts, notice, onSave, onDelete
           </label>
         </div>
       </Row>
+
+      <BenchmarkRow />
+      <BackupRow />
+
+      <p className="pt-6 text-[12px] text-fg-3">
+        {LOCAL_MODE
+          ? `Local setup: data is stored in this browser at ${window.location.host}. Benchmark and backup changes apply right away; the Save button covers the rows above them.`
+          : 'Synced setup: data is stored in your Supabase database. Benchmark and backup changes apply right away; the Save button covers the rows above them.'}
+      </p>
     </Section>
   );
 }
@@ -292,17 +305,6 @@ function AccountRow({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
-function Row({ title, description, children }: { title: string; description: string; children: ReactNode }) {
-  return (
-    <div className="grid grid-cols-1 lg:grid-cols-[240px_1fr] gap-x-10 gap-y-3 py-6 border-b border-rule first:pt-2">
-      <div>
-        <h3 className="font-bold">{title}</h3>
-        <p className="mt-1 text-fg-3">{description}</p>
-      </div>
-      <div className="min-w-0">{children}</div>
-    </div>
-  );
-}
 
 function DeleteConfirm({ name, trades, payouts, onCancel, onConfirm }: {
   name: string; trades: number; payouts: number; onCancel: () => void; onConfirm: () => Promise<void>;

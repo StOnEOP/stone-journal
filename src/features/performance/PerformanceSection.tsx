@@ -23,7 +23,8 @@ import {
 } from '@/features/performance/metrics';
 import { fmtPct, fmtRatio } from '@/lib/format';
 import { Money } from '@/ui/Money';
-import { useBenchmarks, type BenchmarkKey } from '@/features/performance/useBenchmarks';
+import { BENCHMARK_LABELS, useBenchmarks, type BenchmarkKey } from '@/features/performance/useBenchmarks';
+import { SPX_GUIDE_URL } from '@/lib/links';
 import { GrowthChart } from '@/features/performance/GrowthChart';
 import { MonthlyReturns } from '@/features/performance/MonthlyReturns';
 import { ReturnBars } from '@/features/performance/ReturnBars';
@@ -205,21 +206,24 @@ export function PerformanceSection({ trades, payouts, config, afterKpis }: Props
         />
         <Stat
           label="Positive months"
-          value={metrics.positiveMonths != null ? fmtPct(metrics.positiveMonths, { decimals: 0 }) : '—'}
-          sub={`${metrics.months} month${metrics.months === 1 ? '' : 's'}`}
+          value={!empty && metrics.positiveMonths != null ? fmtPct(metrics.positiveMonths, { decimals: 0 }) : '—'}
+          dim={empty}
+          sub={empty ? 'No trades yet' : `${metrics.months} month${metrics.months === 1 ? '' : 's'}`}
         />
         {BENCHES.map((k) => {
           const c = corr[k];
           return (
             <Stat
               key={k}
-              label={`Corr. to ${k.toUpperCase()}`}
+              label={`Corr. to ${BENCHMARK_LABELS[k]}`}
               value={c?.value != null ? c.value.toFixed(2) : '—'}
               dim={c?.value == null}
               sub={
-                bench.errors[k] ? 'Data unavailable'
+                bench.errors[k] ? <BenchmarkUnavailable bench={k} reason={bench.errors[k]} />
                   : !c ? (bench.loading ? 'Loading…' : 'No data')
-                    : c.value == null ? `Needs ${MIN_DAYS_CORRELATION} days (${c.n})` : `${c.n} days`
+                    : empty ? 'No trades yet'
+                      : c.value == null ? (c.n < MIN_DAYS_CORRELATION ? `Needs ${MIN_DAYS_CORRELATION} days (${c.n} so far)` : 'Not enough variation yet')
+                        : `${c.n} days`
               }
             />
           );
@@ -269,4 +273,11 @@ export function PerformanceSection({ trades, payouts, config, afterKpis }: Props
 
 function sampleSub(days: number): string {
   return days >= MIN_DAYS_RELIABLE ? `${days} days` : `${days}/${MIN_DAYS_RELIABLE} days, low sample`;
+}
+
+/** Why a benchmark has no data, with a pointer to how to turn it on. */
+function BenchmarkUnavailable({ bench, reason }: { bench: BenchmarkKey; reason?: string }) {
+  if (bench !== 'spx') return <>Data unavailable</>;
+  const text = reason === 'not configured' ? 'Add a free data key in Settings' : 'Data unavailable';
+  return <a href={SPX_GUIDE_URL} target="_blank" rel="noreferrer" className="underline underline-offset-4 hover:text-fg">{text}</a>;
 }

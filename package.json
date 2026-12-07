@@ -11,6 +11,9 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "start": "vite build --mode browser && vite preview --port 4321 --strictPort --open",
+    "dev:local": "vite --mode browser --port 4321 --strictPort",
+    "build:local": "tsc -b && vite build --mode browser",
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "lint": "eslint .",

@@ -1,20 +1,20 @@
 import { useEffect, useState } from 'react';
 import type { CloseMap } from '@/features/performance/metrics';
+import { fetchBenchmark, SPX_LABEL, type Candle } from '@/features/performance/benchmarkSources';
 
-// Daily closes for the journal's benchmarks: BTC (Hyperliquid) and SPX (OANDA).
-// Keyed by the date the candle closes on: Hyperliquid daily candles open at
-// 00:00 UTC, OANDA's at 17:00 New York, so open time + 12h lands on the right
-// calendar day for both.
+// Daily closes for the journal's benchmarks: BTC and the S&P 500 (sources in
+// benchmarkSources.ts). Keyed by the date the candle closes on: Hyperliquid
+// daily candles open at 00:00 UTC, OANDA's at 17:00 New York, and the other
+// sources are normalized to 00:00 UTC, so open time + 12h lands on the right
+// calendar day for all of them.
 
 export type BenchmarkKey = 'btc' | 'spx';
 
-export const BENCHMARK_LABELS: Record<BenchmarkKey, string> = { btc: 'BTC', spx: 'SPX' };
+export const BENCHMARK_LABELS: Record<BenchmarkKey, string> = { btc: 'BTC', spx: SPX_LABEL };
 // Benchmarks stay grey so the one accent colour always means "you".
 export const BENCH_COLORS: Record<BenchmarkKey, string> = { btc: '#9a9a9a', spx: '#555555' };
 
-interface Candle { time: number; close: number }
-
-const CACHE_PREFIX = 'pq-journal-bench-v1-';
+const CACHE_PREFIX = 'pq-journal-bench-v2-';
 const CACHE_MS = 6 * 60 * 60 * 1000;
 
 function toCloseMap(candles: Candle[]): Map<string, number> {
@@ -43,13 +43,7 @@ function saveCache(key: BenchmarkKey, count: number, m: Map<string, number>) {
 }
 
 async function fetchCloses(key: BenchmarkKey, count: number): Promise<Map<string, number>> {
-  const url = key === 'btc'
-    ? `/api/hyperliquid-candles?symbol=BTC&interval=1d&count=${count}`
-    : `/api/oanda-candles?symbol=SPX500USD&granularity=D&count=${count}`;
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`${key} ${res.status}`);
-  const body = await res.json();
-  return toCloseMap((body.candles ?? []) as Candle[]);
+  return toCloseMap(await fetchBenchmark(key, count));
 }
 
 export interface BenchmarksResult {

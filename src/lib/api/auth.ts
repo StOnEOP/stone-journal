@@ -1,10 +1,13 @@
 /**
  * Client wrappers for /api/auth.
  * Cookie is HttpOnly so we can't read it directly — auth state is checked
- * by hitting GET /api/auth on app mount.
+ * by hitting GET /api/auth on app mount. Local mode has no password.
  */
 
+import { LOCAL_MODE } from '@/lib/mode';
+
 export async function checkAuth(): Promise<boolean> {
+  if (LOCAL_MODE) return true;
   const res = await fetch('/api/auth', { credentials: 'same-origin' });
   return res.ok;
 }

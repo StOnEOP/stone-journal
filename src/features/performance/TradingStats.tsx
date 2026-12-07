@@ -47,6 +47,8 @@ export function TradingStats({ stats, trades, payouts, config }: Props) {
     return { today: since(today), week: since(iso(weekStart)), month: since(monthStart) };
   }, [trades, payouts, config]);
 
+  const noTrades = trades.length === 0;
+
   // "∞" reads like a glitch; say what it means.
   const weekPf = stats.weeklyTradeCount === 0 ? 'no trades'
     : !Number.isFinite(stats.weeklyProfitFactor) ? 'no losses' : fmtRatio(stats.weeklyProfitFactor);
@@ -55,7 +57,8 @@ export function TradingStats({ stats, trades, payouts, config }: Props) {
     <StatRow cols={6}>
       <Stat
         label="Win rate"
-        value={fmtPct(stats.winRate, { decimals: 1 })}
+        value={noTrades ? '—' : fmtPct(stats.winRate, { decimals: 1 })}
+        dim={noTrades}
         sub={hideWinLoss ? '\u00a0' : `${stats.wins}W ${stats.losses}L ${stats.be}BE`}
         action={
           <button
@@ -67,7 +70,7 @@ export function TradingStats({ stats, trades, payouts, config }: Props) {
           >{hideWinLoss ? 'Show' : 'Hide'}</button>
         }
       />
-      <Stat label="Profit factor" value={fmtRatio(stats.profitFactor)} sub={`This week: ${weekPf}`} />
+      <Stat label="Profit factor" value={noTrades ? '—' : fmtRatio(stats.profitFactor)} dim={noTrades} sub={`This week: ${weekPf}`} />
       <Stat
         label="Expectancy"
         value={expectancy.value != null ? fmtR(expectancy.value) : '—'}

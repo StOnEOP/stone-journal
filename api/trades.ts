@@ -245,10 +245,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     if (req.method === 'POST') {
       const row = validateAndPick((req.body || {}) as TradeInput, true);
+      // Optional client id: restoring a backup keeps ids, so it never duplicates a trade.
+      const id = (req.body as { id?: unknown } | undefined)?.id;
+      if (id !== undefined && !isUuid(id)) {
+        res.status(400).json({ error: 'id must be a uuid' });
+        return;
+      }
       const upstream = await fetch(`${url}/rest/v1/trades`, {
         method: 'POST',
         headers: { ...baseHeaders, Prefer: 'return=representation' },
-        body: JSON.stringify({ ...row, user_id: USER_ID }),
+        body: JSON.stringify({ ...row, ...(id ? { id } : {}), user_id: USER_ID }),
       });
       if (!upstream.ok) {
         const text = await upstream.text();
