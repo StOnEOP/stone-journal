@@ -101,79 +101,80 @@ export function TradeLog({ trades, config, capitalAt, filter, onFilterChange, on
         {nActive > 0 && <TextButton onClick={() => onFilterChange({})} className="text-accent hover:text-accent-hover">Clear all</TextButton>}
       </div>
 
-      {filtered.length === 0 ? (
-        <p className="py-8 border-y border-rule text-fg-3">
-          {trades.length === 0 ? 'No trades yet. Add one to get started.' : 'No trades match these filters.'}
-        </p>
-      ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead>
+      <div className="overflow-x-auto">
+        <table className="w-full">
+          <thead>
+            <tr>
+              <th className={cx(th, 'text-left')}>Date</th>
+              <th className={cx(th, 'text-left')}>Account</th>
+              <th className={cx(th, 'text-left')}>Asset</th>
+              <th className={cx(th, 'text-left')}>Type</th>
+              <th className={cx(th, 'text-left')}>Side</th>
+              <th className={cx(th, 'text-left')}>Result</th>
+              <th className={cx(th, 'text-right')}>Risk</th>
+              <th className={cx(th, 'text-right')}>P&amp;L</th>
+              <th className={cx(th, 'text-left')}>Rules</th>
+              <th className={th}><span className="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {filtered.length === 0 && (
               <tr>
-                <th className={cx(th, 'text-left')}>Date</th>
-                <th className={cx(th, 'text-left')}>Account</th>
-                <th className={cx(th, 'text-left')}>Asset</th>
-                <th className={cx(th, 'text-left')}>Type</th>
-                <th className={cx(th, 'text-left')}>Side</th>
-                <th className={cx(th, 'text-left')}>Result</th>
-                <th className={cx(th, 'text-right')}>Risk</th>
-                <th className={cx(th, 'text-right')}>P&amp;L</th>
-                <th className={cx(th, 'text-left')}>Rules</th>
-                <th className={th}><span className="sr-only">Actions</span></th>
+                <td colSpan={10} className={cx(td, 'py-3 text-fg-3')}>
+                  {trades.length === 0 ? 'No trades yet. Add one to get started.' : 'No trades match these filters.'}
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {filtered.map((t) => (
-                <tr key={t.id} className="hover:bg-raise">
-                  <td className={cx(td, 'text-fg-2')}>{t.trade_date}</td>
-                  <td className={cx(td, 'text-fg-2', !accountDef(config, t.account) && 'text-warn')}>{accountName(config, t.account)}</td>
-                  <td className={td}>
-                    <span className="font-bold">{t.asset}</span>
-                    {(t.setup || t.emotion) && (
-                      <span className="block text-[12px] text-fg-3 truncate max-w-[160px]">
-                        {[t.setup, t.emotion ? EMOTION_LABELS[t.emotion] : null].filter(Boolean).join(', ')}
-                      </span>
-                    )}
-                  </td>
-                  <td className={cx(td, 'text-fg-2')}>{t.trade_type === 'scalp' ? 'Scalp' : 'Swing'}</td>
-                  <td className={cx(td, 'text-fg-2')}>{t.direction === 'long' ? 'Long' : 'Short'}</td>
-                  <td className={cx(td, 'text-fg-2')}>
-                    {t.result === 'win' ? 'Win' : t.result === 'loss' ? 'Loss' : 'BE'}
-                    {t.position_open && (
-                      <span className="block text-[12px] text-fg-3" title="Position still open">
-                        Open{t.close_pct != null ? `, ${t.close_pct}% closed` : ''}
-                      </span>
-                    )}
-                  </td>
-                  <td className={cx(td, 'text-right')}>
-                    <Money usd={t.risk_usd} pct={pctOf(t.risk_usd, capitalAt(t.account, t.trade_date))} />
-                  </td>
-                  <td className={cx(td, 'text-right', t.pnl_usd > 0 ? 'text-up' : t.pnl_usd < 0 ? 'text-down' : 'text-fg-3')}>
-                    <Money usd={t.pnl_usd} signed r={rMultiple(t)} pct={pctOf(t.pnl_usd, capitalAt(t.account, t.trade_date))} />
-                  </td>
-                  <td className={td}>
-                    {t.followed_rules ? <span className="text-fg-2">Yes</span> : <span className="text-warn">No</span>}
-                    {!!t.demons?.length && (
-                      <span className="block text-[12px] text-warn" title={t.demons.map((d) => DEMON_LABEL[d] ?? d).join(', ')}>
-                        {t.demons.length} demon{t.demons.length > 1 ? 's' : ''}
-                      </span>
-                    )}
-                  </td>
-                  <td className={cx(td, 'text-right')}>
-                    <span className="inline-flex gap-4">
-                      {t.chart_url && /^https?:\/\//i.test(t.chart_url) && (
-                        <a href={t.chart_url} target="_blank" rel="noopener noreferrer" title="Open chart" className="text-fg-2 hover:text-fg underline decoration-rule-2 underline-offset-2">Chart</a>
-                      )}
-                      <TextButton onClick={() => onEdit(t)}>Edit</TextButton>
-                      <TextButton danger onClick={() => onDelete(t)}>Delete</TextButton>
+            )}
+            {filtered.map((t) => (
+              <tr key={t.id} className="hover:bg-raise">
+                <td className={cx(td, 'text-fg-2')}>{t.trade_date}</td>
+                <td className={cx(td, 'text-fg-2', !accountDef(config, t.account) && 'text-warn')}>{accountName(config, t.account)}</td>
+                <td className={td}>
+                  <span className="font-bold">{t.asset}</span>
+                  {(t.setup || t.emotion) && (
+                    <span className="block text-[12px] text-fg-3 truncate max-w-[160px]">
+                      {[t.setup, t.emotion ? EMOTION_LABELS[t.emotion] : null].filter(Boolean).join(', ')}
                     </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+                  )}
+                </td>
+                <td className={cx(td, 'text-fg-2')}>{t.trade_type === 'scalp' ? 'Scalp' : 'Swing'}</td>
+                <td className={cx(td, 'text-fg-2')}>{t.direction === 'long' ? 'Long' : 'Short'}</td>
+                <td className={cx(td, 'text-fg-2')}>
+                  {t.result === 'win' ? 'Win' : t.result === 'loss' ? 'Loss' : 'BE'}
+                  {t.position_open && (
+                    <span className="block text-[12px] text-fg-3" title="Position still open">
+                      Open{t.close_pct != null ? `, ${t.close_pct}% closed` : ''}
+                    </span>
+                  )}
+                </td>
+                <td className={cx(td, 'text-right')}>
+                  <Money usd={t.risk_usd} pct={pctOf(t.risk_usd, capitalAt(t.account, t.trade_date))} />
+                </td>
+                <td className={cx(td, 'text-right', t.pnl_usd > 0 ? 'text-up' : t.pnl_usd < 0 ? 'text-down' : 'text-fg-3')}>
+                  <Money usd={t.pnl_usd} signed r={rMultiple(t)} pct={pctOf(t.pnl_usd, capitalAt(t.account, t.trade_date))} />
+                </td>
+                <td className={td}>
+                  {t.followed_rules ? <span className="text-fg-2">Yes</span> : <span className="text-warn">No</span>}
+                  {!!t.demons?.length && (
+                    <span className="block text-[12px] text-warn" title={t.demons.map((d) => DEMON_LABEL[d] ?? d).join(', ')}>
+                      {t.demons.length} demon{t.demons.length > 1 ? 's' : ''}
+                    </span>
+                  )}
+                </td>
+                <td className={cx(td, 'text-right')}>
+                  <span className="inline-flex gap-4">
+                    {t.chart_url && /^https?:\/\//i.test(t.chart_url) && (
+                      <a href={t.chart_url} target="_blank" rel="noopener noreferrer" title="Open chart" className="text-fg-2 hover:text-fg underline decoration-rule-2 underline-offset-2">Chart</a>
+                    )}
+                    <TextButton onClick={() => onEdit(t)}>Edit</TextButton>
+                    <TextButton danger onClick={() => onDelete(t)}>Delete</TextButton>
+                  </span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

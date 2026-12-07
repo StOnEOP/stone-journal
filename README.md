@@ -7,6 +7,10 @@ firm results, and where your edge comes from.
 Free and open source. You run your own copy, so your data stays in your own
 database.
 
+![PQ Journal with share mode on: performance against BTC and the S&P 500, account balances and prop firms](docs/screenshot.png)
+
+**[Set up your own copy in about 15 minutes →](docs/SETUP.md)**
+
 ## Features
 
 - **Performance:** time-weighted return, Sharpe, Sortino, volatility, max
@@ -32,26 +36,18 @@ Supabase (Postgres). Charts by lightweight-charts. Tests with Vitest.
 
 ## Setup
 
-You need Node 20+, a free [Supabase](https://supabase.com) project and a free
-[Vercel](https://vercel.com) account.
+The [setup guide](docs/SETUP.md) walks through it step by step, no coding
+needed. In short:
 
-1. **Database.** In Supabase, open the SQL editor and run
-   [`supabase/schema.sql`](supabase/schema.sql).
-2. **Environment.** Copy `.env.example` to `.env.local` and fill it in. The
-   Supabase URL and anon key are under Project Settings > API.
-3. **Install.**
-   ```sh
-   npm install
-   ```
-4. **Run locally.** The API routes are Vercel functions, so use the Vercel CLI:
-   ```sh
-   npx vercel dev
-   ```
-   Open the URL it prints and sign in with your `AUTH_PASSWORD`.
-5. **Deploy.** Import the repo in Vercel, add the same environment variables in
-   the project settings, and deploy.
+1. Fork this repo.
+2. Create a free [Supabase](https://supabase.com) project and run
+   [`supabase/schema.sql`](supabase/schema.sql) in its SQL editor.
+3. Import the fork in [Vercel](https://vercel.com) with four environment
+   variables (see [`.env.example`](.env.example)) and deploy.
+4. Sign in, open Settings, and add the accounts you trade on.
 
-Then open Settings, name your journal, and add the accounts you trade on.
+To run it locally: `npm install`, copy `.env.example` to `.env.local`, then
+`npx vercel dev`.
 
 ## Security model
 
@@ -86,6 +82,7 @@ src/
   types/                Shared domain types
   ui/                   Design system primitives
   styles/               Tailwind theme and global styles
+docs/                   Setup guide and screenshot
 supabase/
   schema.sql            Full database schema
   migrations/           Incremental changes for existing databases

@@ -66,144 +66,135 @@ export function PropFirms({ prop }: Props) {
     >
       {prop.syncError && <p className="-mt-2 mb-3 text-warn">{prop.syncError}</p>}
 
-      {state.accounts.length === 0 ? (
-        <div className="py-6 border-y border-rule">
-          <p className="text-fg-2">No prop accounts yet.</p>
-          <p className="text-fg-3 mt-1">Log each evaluation you buy. Mark it passed or failed, then log payouts from funded accounts.</p>
-        </div>
-      ) : (
-        <>
-          <StatRow cols={6}>
-            <Stat
-              label="Net"
-              value={<Money usd={totals.net} signed pct={null} />}
-              tone={shareMode ? undefined : toneOf(totals.net)}
-              dim={shareMode}
-              sub="Paid out minus spent"
-            />
-            <Stat label="Spent" value={<Money usd={totals.spent} />} dim={shareMode} sub={`${totals.evaluations} evaluation${totals.evaluations === 1 ? '' : 's'}`} />
-            <Stat label="Paid out" value={<Money usd={totals.paidOut} />} dim={shareMode} sub={`${state.txns.filter((t) => t.type === 'payout').length} payouts`} />
-            <Stat
-              label="ROI"
-              value={totals.roi != null ? fmtPct(totals.roi, { signed: true, decimals: 1 }) : '—'}
-              tone={totals.roi != null ? toneOf(totals.roi) : undefined}
-              dim={totals.roi == null}
-              sub={totals.roi != null ? `${(1 + totals.roi).toFixed(2)}× money back` : 'Nothing spent yet'}
-            />
-            <Stat
-              label="Pass rate"
-              value={totals.passRate != null ? fmtPct(totals.passRate, { decimals: 0 }) : '—'}
-              dim={totals.passRate == null}
-              sub={`${totals.passed} passed, ${totals.failed} failed, ${totals.inEvaluation} live`}
-            />
-            <Stat
-              label="Cost per funded"
-              value={totals.costPerFunded != null ? <Money usd={totals.costPerFunded} /> : '—'}
-              dim={totals.costPerFunded == null || shareMode}
-              sub="Total spent ÷ passed"
-            />
-          </StatRow>
+      <StatRow cols={6}>
+        <Stat
+          label="Net"
+          value={<Money usd={totals.net} signed pct={null} />}
+          tone={shareMode ? undefined : toneOf(totals.net)}
+          dim={shareMode}
+          sub="Paid out minus spent"
+        />
+        <Stat label="Spent" value={<Money usd={totals.spent} />} dim={shareMode} sub={`${totals.evaluations} evaluation${totals.evaluations === 1 ? '' : 's'}`} />
+        <Stat label="Paid out" value={<Money usd={totals.paidOut} />} dim={shareMode} sub={`${state.txns.filter((t) => t.type === 'payout').length} payouts`} />
+        <Stat
+          label="ROI"
+          value={totals.roi != null ? fmtPct(totals.roi, { signed: true, decimals: 1 }) : '—'}
+          tone={totals.roi != null ? toneOf(totals.roi) : undefined}
+          dim={totals.roi == null}
+          sub={totals.roi != null ? `${(1 + totals.roi).toFixed(2)}× money back` : 'Nothing spent yet'}
+        />
+        <Stat
+          label="Pass rate"
+          value={totals.passRate != null ? fmtPct(totals.passRate, { decimals: 0 }) : '—'}
+          dim={totals.passRate == null}
+          sub={`${totals.passed} passed, ${totals.failed} failed, ${totals.inEvaluation} live`}
+        />
+        <Stat
+          label="Cost per funded"
+          value={totals.costPerFunded != null ? <Money usd={totals.costPerFunded} /> : '—'}
+          dim={totals.costPerFunded == null || shareMode}
+          sub="Total spent ÷ passed"
+        />
+      </StatRow>
 
-          {byFirm.length > 0 && (
-            <div className="mt-6 overflow-x-auto">
-              <table className="w-full min-w-[640px]">
-                <thead>
-                  <tr>
-                    <Th>Firm</Th><Th right>Evals</Th><Th right>Passed</Th><Th right>Failed</Th><Th right>Pass rate</Th>
-                    <Th right>Spent</Th><Th right>Paid out</Th><Th right>Net</Th><Th right>ROI</Th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {byFirm.map(({ firm, totals: f }) => (
-                    <tr key={firm}>
-                      <Td className="text-fg font-bold">{firm}</Td>
-                      <Td right>{f.evaluations}</Td>
-                      <Td right>{f.passed}</Td>
-                      <Td right>{f.failed}</Td>
-                      <Td right>{f.passRate != null ? fmtPct(f.passRate, { decimals: 0 }) : '—'}</Td>
-                      <Td right><Money usd={f.spent} /></Td>
-                      <Td right><Money usd={f.paidOut} /></Td>
-                      <Td right className={shareMode ? 'text-fg-3' : pnlColor(f.net)}><Money usd={f.net} signed pct={null} /></Td>
-                      <Td right className={f.roi != null ? pnlColor(f.roi) : 'text-fg-3'}>{f.roi != null ? fmtPct(f.roi, { signed: true, decimals: 1 }) : '—'}</Td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-
-          <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-10">
-            <Column title="Funded" count={funded.length} empty="No funded accounts yet.">
-              {funded.map((a) => (
-                <AccountCard key={a.id} account={a} txns={state.txns} today={today}>
-                  <CardAction primary onClick={() => setEntry({ kind: 'payout', accountId: a.id })}>Log payout</CardAction>
-                  <CardAction onClick={() => setEntry({ kind: 'cost', accountId: a.id })}>Add cost</CardAction>
-                  <CardAction onClick={() => withUndo(`${accountName(a)} closed`, () => prop.closeFunded(a.id, today))}>Close</CardAction>
-                </AccountCard>
+      {byFirm.length > 0 && (
+        <div className="mt-6 overflow-x-auto">
+          <table className="w-full min-w-[640px]">
+            <thead>
+              <tr>
+                <Th>Firm</Th><Th right>Evals</Th><Th right>Passed</Th><Th right>Failed</Th><Th right>Pass rate</Th>
+                <Th right>Spent</Th><Th right>Paid out</Th><Th right>Net</Th><Th right>ROI</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {byFirm.map(({ firm, totals: f }) => (
+                <tr key={firm}>
+                  <Td className="text-fg font-bold">{firm}</Td>
+                  <Td right>{f.evaluations}</Td>
+                  <Td right>{f.passed}</Td>
+                  <Td right>{f.failed}</Td>
+                  <Td right>{f.passRate != null ? fmtPct(f.passRate, { decimals: 0 }) : '—'}</Td>
+                  <Td right><Money usd={f.spent} /></Td>
+                  <Td right><Money usd={f.paidOut} /></Td>
+                  <Td right className={shareMode ? 'text-fg-3' : pnlColor(f.net)}><Money usd={f.net} signed pct={null} /></Td>
+                  <Td right className={f.roi != null ? pnlColor(f.roi) : 'text-fg-3'}>{f.roi != null ? fmtPct(f.roi, { signed: true, decimals: 1 }) : '—'}</Td>
+                </tr>
               ))}
-            </Column>
-            <Column title="In evaluation" count={evals.length} empty="No live evaluations.">
-              {evals.map((a) => (
-                <AccountCard key={a.id} account={a} txns={state.txns} today={today}>
-                  <CardAction primary onClick={() => withUndo(`${accountName(a)} marked passed`, () => prop.markPassed(a.id, today))}>Passed</CardAction>
-                  <CardAction onClick={() => withUndo(`${accountName(a)} marked failed`, () => prop.markFailed(a.id, today))}>Failed</CardAction>
-                  <CardAction onClick={() => setEntry({ kind: 'cost', accountId: a.id })}>Add cost</CardAction>
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-10">
+        <Column title="Funded" count={funded.length} empty="No funded accounts yet.">
+          {funded.map((a) => (
+            <AccountCard key={a.id} account={a} txns={state.txns} today={today}>
+              <CardAction primary onClick={() => setEntry({ kind: 'payout', accountId: a.id })}>Log payout</CardAction>
+              <CardAction onClick={() => setEntry({ kind: 'cost', accountId: a.id })}>Add cost</CardAction>
+              <CardAction onClick={() => withUndo(`${accountName(a)} closed`, () => prop.closeFunded(a.id, today))}>Close</CardAction>
+            </AccountCard>
+          ))}
+        </Column>
+        <Column title="In evaluation" count={evals.length} empty="Log each evaluation you buy, then mark it passed or failed.">
+          {evals.map((a) => (
+            <AccountCard key={a.id} account={a} txns={state.txns} today={today}>
+              <CardAction primary onClick={() => withUndo(`${accountName(a)} marked passed`, () => prop.markPassed(a.id, today))}>Passed</CardAction>
+              <CardAction onClick={() => withUndo(`${accountName(a)} marked failed`, () => prop.markFailed(a.id, today))}>Failed</CardAction>
+              <CardAction onClick={() => setEntry({ kind: 'cost', accountId: a.id })}>Add cost</CardAction>
+              <CardAction danger onClick={() => withUndo(`${accountName(a)} deleted`, () => prop.removeAccount(a.id))}>Delete</CardAction>
+            </AccountCard>
+          ))}
+        </Column>
+      </div>
+
+      {archive.length > 0 && (
+        <div className="mt-6" data-capture-hide>
+          <Disclosure open={showArchive} onToggle={() => setShowArchive((v) => !v)}>Failed &amp; closed ({archive.length})</Disclosure>
+          {showArchive && (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-10 mt-2">
+              {archive.map((a) => (
+                <AccountCard key={a.id} account={a} txns={state.txns} today={today} muted>
+                  <CardAction onClick={() => withUndo(`${accountName(a)} reopened`, () => prop.reopen(a.id))}>Reopen</CardAction>
                   <CardAction danger onClick={() => withUndo(`${accountName(a)} deleted`, () => prop.removeAccount(a.id))}>Delete</CardAction>
                 </AccountCard>
               ))}
-            </Column>
-          </div>
-
-          {archive.length > 0 && (
-            <div className="mt-6" data-capture-hide>
-              <Disclosure open={showArchive} onToggle={() => setShowArchive((v) => !v)}>Failed &amp; closed ({archive.length})</Disclosure>
-              {showArchive && (
-                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-10 mt-2">
-                  {archive.map((a) => (
-                    <AccountCard key={a.id} account={a} txns={state.txns} today={today} muted>
-                      <CardAction onClick={() => withUndo(`${accountName(a)} reopened`, () => prop.reopen(a.id))}>Reopen</CardAction>
-                      <CardAction danger onClick={() => withUndo(`${accountName(a)} deleted`, () => prop.removeAccount(a.id))}>Delete</CardAction>
-                    </AccountCard>
-                  ))}
-                </div>
-              )}
             </div>
           )}
-
-          <div className="mt-6" data-capture-hide={showLedger ? undefined : ''}>
-            <Disclosure open={showLedger} onToggle={() => setShowLedger((v) => !v)}>Ledger ({state.txns.length})</Disclosure>
-            {showLedger && (
-              <div className="mt-2 max-h-[360px] overflow-y-auto">
-                <table className="w-full">
-                  <thead className="sticky top-0 bg-bg">
-                    <tr>
-                      <Th>Date</Th><Th>Account</Th><Th>Type</Th><Th>Note</Th><Th right>Amount</Th><Th />
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {[...state.txns].sort((x, y) => y.date.localeCompare(x.date)).map((t) => {
-                      const a = byId.get(t.accountId);
-                      const kind = txnSign(t.type);
-                      return (
-                        <tr key={t.id}>
-                          <Td className="text-fg-2">{t.date}</Td>
-                          <Td>{a ? accountName(a) : <span className="text-fg-3">Deleted account</span>}</Td>
-                          <Td className="text-fg-2">{PROP_TXN_LABELS[t.type]}</Td>
-                          <Td className="text-fg-3 truncate max-w-[200px]">{t.note ?? ''}</Td>
-                          <Td right><Money usd={kind === 'cost' ? -t.amount : t.amount} signed /></Td>
-                          <Td right>
-                            <TextButton danger onClick={() => withUndo(`${PROP_TXN_LABELS[t.type]} deleted`, () => prop.removeTxn(t.id))}>Delete</TextButton>
-                          </Td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-        </>
+        </div>
       )}
+
+      <div className="mt-6" data-capture-hide={showLedger ? undefined : ''}>
+        <Disclosure open={showLedger} onToggle={() => setShowLedger((v) => !v)}>Ledger ({state.txns.length})</Disclosure>
+        {showLedger && (
+          <div className="mt-2 max-h-[360px] overflow-y-auto">
+            <table className="w-full">
+              <thead className="sticky top-0 bg-bg">
+                <tr>
+                  <Th>Date</Th><Th>Account</Th><Th>Type</Th><Th>Note</Th><Th right>Amount</Th><Th />
+                </tr>
+              </thead>
+              <tbody>
+                {[...state.txns].sort((x, y) => y.date.localeCompare(x.date)).map((t) => {
+                  const a = byId.get(t.accountId);
+                  const kind = txnSign(t.type);
+                  return (
+                    <tr key={t.id}>
+                      <Td className="text-fg-2">{t.date}</Td>
+                      <Td>{a ? accountName(a) : <span className="text-fg-3">Deleted account</span>}</Td>
+                      <Td className="text-fg-2">{PROP_TXN_LABELS[t.type]}</Td>
+                      <Td className="text-fg-3 truncate max-w-[200px]">{t.note ?? ''}</Td>
+                      <Td right><Money usd={kind === 'cost' ? -t.amount : t.amount} signed /></Td>
+                      <Td right>
+                        <TextButton danger onClick={() => withUndo(`${PROP_TXN_LABELS[t.type]} deleted`, () => prop.removeTxn(t.id))}>Delete</TextButton>
+                      </Td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
 
       <UndoToast toast={undo.toast} onUndo={undo.runUndo} />
 

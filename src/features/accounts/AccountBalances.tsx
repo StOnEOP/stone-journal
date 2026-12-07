@@ -62,17 +62,6 @@ export function AccountBalances({ stats, config, fx, onManageCashFlow, onOpenSet
     </>
   );
 
-  if (config.accounts.length === 0 && lines.length === 0) {
-    return (
-      <Section title="Account balances" actions={actions} hideActionsInExport>
-        <div className="py-6 border-b border-rule">
-          <p className="text-fg-2">No trading accounts yet.</p>
-          <TextButton onClick={onOpenSettings} className="mt-1 text-accent hover:text-accent-hover">Add the exchange you trade on</TextButton>
-        </div>
-      </Section>
-    );
-  }
-
   return (
     <Section title="Account balances" actions={actions} hideActionsInExport>
       <div className="overflow-x-auto">
@@ -87,6 +76,14 @@ export function AccountBalances({ stats, config, fx, onManageCashFlow, onOpenSet
             </tr>
           </thead>
           <tbody>
+            {lines.length === 0 && (
+              <tr>
+                <td colSpan={5} className="py-3 border-b border-rule">
+                  <span className="text-fg-3">No accounts yet. </span>
+                  <button type="button" onClick={onOpenSettings} className="text-accent hover:text-accent-hover underline underline-offset-4" data-capture-hide>Add the exchange you trade on</button>
+                </td>
+              </tr>
+            )}
             {groups.map((g) => {
               const sum = g.rows.reduce((acc, l) => ({
                 start: acc.start + l.s.startingBalance,

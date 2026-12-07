@@ -10,6 +10,7 @@ import {
   computeMetrics,
   correlation,
   drawdownSeries,
+  flatHistory,
   growthIndex,
   MIN_DAYS_ANNUAL,
   MIN_DAYS_CORRELATION,
@@ -83,10 +84,16 @@ export function PerformanceSection({ trades, payouts, config, afterKpis }: Props
   const accountIds = allAccountIds(config, trades, payouts);
 
   // Full history for the selected account(s).
-  const allRows = useMemo(
+  const builtRows = useMemo(
     () => buildDailyReturns(trades, payouts, config, accounts, today),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [trades, payouts, config, account, today],
+  );
+  // Nothing logged yet: show the full section, flat, instead of hiding it.
+  const empty = builtRows.length === 0;
+  const allRows = useMemo(
+    () => (empty ? flatHistory(today, config.accounts.reduce((s, a) => s + a.startingBalance, 0)) : builtRows),
+    [empty, builtRows, today, config.accounts],
   );
 
   const firstDate = allRows[0]?.date ?? null;
@@ -139,20 +146,12 @@ export function PerformanceSection({ trades, payouts, config, afterKpis }: Props
 
   const pnl = rows.reduce((s, r) => s + r.pnl, 0);
 
-  if (allRows.length === 0) {
-    return (
-      <Section title="Performance">
-        <p className="py-6 text-fg-3">Performance appears after your first logged trade.</p>
-      </Section>
-    );
-  }
-
   const sinceLabel = rows[0] ? new Date(`${rows[0].date}T00:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
 
   return (
     <Section
       title="Performance"
-      description={`Portfolio since ${sinceLabel}, ${metrics.days} days`}
+      description={empty ? 'No trades yet. Everything here fills in as you log trades.' : `Portfolio since ${sinceLabel}, ${metrics.days} days`}
       actions={
         <>
           <InlineSelect

@@ -8,15 +8,16 @@ export interface SupabaseConfig {
   headers: Record<string, string>;
 }
 
-/** Null when SUPABASE_URL or SUPABASE_ANON_KEY is missing. */
+/** Null when SUPABASE_URL or SUPABASE_ANON_KEY (anon or publishable key) is missing. */
 export function supabaseConfig(): SupabaseConfig | null {
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_ANON_KEY;
   if (!url || !key) return null;
-  return {
-    url,
-    headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-  };
+  const headers: Record<string, string> = { apikey: key, 'Content-Type': 'application/json' };
+  // Legacy anon keys are JWTs and go in Authorization too. New publishable
+  // keys (sb_publishable_...) are not JWTs and belong in apikey only.
+  if (key.startsWith('eyJ')) headers.Authorization = `Bearer ${key}`;
+  return { url, headers };
 }
 
 /** Single-user model: every row belongs to this user id. */

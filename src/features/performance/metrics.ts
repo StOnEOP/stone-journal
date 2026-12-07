@@ -62,6 +62,18 @@ export function buildDailyReturns(
   return rows;
 }
 
+/** Days shown before the first trade, so a new journal renders flat charts. */
+export const EMPTY_HISTORY_DAYS = 30;
+
+/** A flat 0% history ending on `to`, used until anything has been logged. */
+export function flatHistory(to: string, capital: number, days = EMPTY_HISTORY_DAYS): DailyRow[] {
+  const rows: DailyRow[] = [];
+  for (let d = addDays(to, -(days - 1)); d <= to; d = addDays(d, 1)) {
+    rows.push({ date: d, pnl: 0, cash: 0, capital, endEquity: capital, ret: 0 });
+  }
+  return rows;
+}
+
 // ─── Derived series ──────────────────────────────────────────────────────────
 
 export interface IndexPoint { date: string; value: number }

@@ -3,6 +3,7 @@ import {
   accountCapitalLookup,
   addDays,
   alignBenchmark,
+  flatHistory,
   buildDailyReturns,
   computeMetrics,
   correlation,
@@ -158,5 +159,14 @@ describe('per-trade helpers', () => {
     const look = accountCapitalLookup([trade('2026-01-01', 100), trade('2026-01-02', 50)], [], config);
     expect(look('nado', '2026-01-01')).toBe(1000);
     expect(look('nado', '2026-01-02')).toBe(1100);
+  });
+});
+
+describe('flatHistory', () => {
+  it('builds a flat 0% history ending today, so a new journal still renders charts', () => {
+    const rows = flatHistory('2026-03-01', 500, 3);
+    expect(rows.map((r) => r.date)).toEqual(['2026-02-27', '2026-02-28', '2026-03-01']);
+    expect(rows.every((r) => r.ret === 0 && r.capital === 500)).toBe(true);
+    expect(computeMetrics(rows).totalReturn).toBe(0);
   });
 });

@@ -189,7 +189,7 @@ export function JournalPage() {
         </div>
       </header>
 
-      <div className="max-w-[1320px] mx-auto px-4 sm:px-6 pb-24">
+      <div className="max-w-[1320px] mx-auto px-4 sm:px-6 pb-12">
         {journal.error && (
           <p role="alert" className="mt-4 py-2.5 border-y border-down text-down">{journal.error}</p>
         )}
