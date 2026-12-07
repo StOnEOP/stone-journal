@@ -10,8 +10,10 @@ export interface SupabaseConfig {
 
 /** Null when SUPABASE_URL or SUPABASE_ANON_KEY (anon or publishable key) is missing. */
 export function supabaseConfig(): SupabaseConfig | null {
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_ANON_KEY;
+  // Accept the URL as Supabase shows it in either place: the project home page
+  // (https://xyz.supabase.co) or Data API settings (.../rest/v1/).
+  const url = process.env.SUPABASE_URL?.trim().replace(/\/+$/, '').replace(/\/rest\/v1$/, '');
+  const key = process.env.SUPABASE_ANON_KEY?.trim();
   if (!url || !key) return null;
   const headers: Record<string, string> = { apikey: key, 'Content-Type': 'application/json' };
   // Legacy anon keys are JWTs and go in Authorization too. New publishable
