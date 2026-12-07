@@ -8,6 +8,7 @@ import { TradeCalendar } from '@/features/trades/TradeCalendar';
 import { TradeLog } from '@/features/trades/TradeLog';
 import { TradeForm } from '@/features/trades/TradeForm';
 import { SettingsPage } from '@/features/settings/SettingsPage';
+import { GetStarted } from '@/features/onboarding/GetStarted';
 import { CashFlowDialog } from '@/features/accounts/CashFlowDialog';
 import { DemonFinder } from '@/features/trades/DemonFinder';
 import { PropFirms } from '@/features/prop/PropFirms';
@@ -211,6 +212,14 @@ export function JournalPage() {
           </div>
         ) : (
           <div className="space-y-12 pt-8">
+            {!journal.loading && (
+              <GetStarted
+                hasAccounts={journal.config.accounts.length > 0}
+                hasTrades={journal.trades.length > 0}
+                onOpenSettings={() => openSettings()}
+                onAddTrade={openAddTrade}
+              />
+            )}
             <div id="journal-performance" className="scroll-mt-16">
               <PerformanceSection
                 trades={journal.trades}
