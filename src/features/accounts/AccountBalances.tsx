@@ -26,7 +26,7 @@ interface Line {
   s: AccountStats;
 }
 
-// Rows come straight from Settings > Accounts: grouped by type (groups in the
+// Rows come straight from Setup > Accounts: grouped by type (groups in the
 // order their first account appears), accounts in settings order, archived
 // accounts dimmed but still counted. Return % is simple (P&L / starting
 // balance) per account; the time-weighted return in Performance compounds and

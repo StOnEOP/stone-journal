@@ -7,7 +7,7 @@ create table if not exists trades (
   id             uuid primary key default gen_random_uuid(),
   user_id        text not null default 'default',
   trade_date     date not null,
-  account        text not null,             -- account id from Settings > Accounts
+  account        text not null,             -- account id from Setup > Accounts
   asset          text not null,
   trade_num      int,
   trade_type     text not null,             -- 'scalp' | 'swing'

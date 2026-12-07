@@ -6,7 +6,7 @@
  * PATCH  /api/trades?id=<uuid>                      → body: partial trade fields
  * DELETE /api/trades?id=<uuid>                      → { ok: true }
  * DELETE /api/trades?account=<id>&confirm=<id>     → { ok: true, deleted: n }  (every trade on one account;
- *                                                    confirm must repeat the id, used by Settings > Delete permanently)
+ *                                                    confirm must repeat the id, used by Setup > Delete permanently)
  *
  * Single-user model: every row is pinned to user_id='default'. The Supabase
  * anon key never leaves the server. Schema: supabase/schema.sql.

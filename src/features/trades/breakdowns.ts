@@ -86,7 +86,7 @@ function groupOf(t: Trade, dim: Exclude<Dimension, 'setup' | 'emotion' | 'demon'
   }
 }
 
-/** accountLabel turns an account id into its display name (Settings > Accounts). */
+/** accountLabel turns an account id into its display name (Setup > Accounts). */
 export function breakdown(trades: readonly Trade[], dim: Dimension, accountLabel: (id: string) => string = (id) => id): BreakdownRow[] {
   const groups = new Map<string, BreakdownRow & { order: number; grossWin: number; grossLoss: number }>();
   for (const t of trades) for (const g of groupsOf(t, dim, accountLabel)) {

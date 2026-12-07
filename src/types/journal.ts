@@ -1,5 +1,5 @@
 /**
- * Trading accounts are user-defined (Settings > Accounts). A trade stores the
+ * Trading accounts are user-defined (Setup > Accounts). A trade stores the
  * account's id, which never changes, so renaming an account never touches trades.
  * Nado and Hyperliquid keep their original ids ('nado', 'hyperliquid').
  */
@@ -92,7 +92,7 @@ export const DEFAULT_JOURNAL_NAME = 'PQ Journal';
 export const MAX_JOURNAL_NAME = 40;
 
 export interface JournalConfig {
-  /** Shown in the top bar, browser tab and sign-in screen. Editable in Settings. */
+  /** Shown in the top bar, browser tab and sign-in screen. Editable in Setup. */
   name: string;
   /** Ordered: this order drives the balances table and every account picker. */
   accounts: AccountDef[];
@@ -136,7 +136,7 @@ export interface DemonState {
 export const DEFAULT_DEMON_STATE: DemonState = { counts: {}, resetAt: null };
 
 export const DEFAULT_JOURNAL_CONFIG: JournalConfig = {
-  // A fresh install starts with no accounts; the user adds theirs in Settings.
+  // A fresh install starts with no accounts; the user adds theirs in Setup.
   accounts: [],
   maxScalpsPerDay: 3,
   maxDailyLoss: null,
