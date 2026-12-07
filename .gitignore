@@ -1,0 +1,29 @@
+# Dependencies and build output
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Environment and deployment secrets (keep .env.example)
+.env*
+!.env.example
+.vercel/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editor and OS
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Local agent and tool state
+.claude/
+.mcp.json
+CLAUDE.md
+.playwright-mcp/
+
+# Local-only legacy tools, not part of the journal
+scripts/
+server/
