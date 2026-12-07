@@ -238,9 +238,9 @@ export function useTradeJournal(): UseTradeJournalResult {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const skipNextConfigPushRef = useRef(true);  // skip first echo
-  const skipNextPayoutsPushRef = useRef(true);
-  const skipNextDemonsPushRef = useRef(true);
+  // Nothing is written back until the saved values have been read. Writing
+  // earlier would push this browser's defaults over the stored settings.
+  const loadedRef = useRef(false);
 
   const refresh = useCallback(async () => {
     setError(null);
@@ -284,18 +284,18 @@ export function useTradeJournal(): UseTradeJournalResult {
       } catch (e) {
         if (!cancelled) setError((e instanceof Error ? e.message : null) ?? 'Failed to load journal');
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) {
+          loadedRef.current = true;
+          setLoading(false);
+        }
       }
     })();
     return () => { cancelled = true; };
   }, []);
 
-  // Push config changes to cloud (skip first effect so initial state doesn't echo)
+  // Push config changes to cloud once the initial load is done
   useEffect(() => {
-    if (skipNextConfigPushRef.current) {
-      skipNextConfigPushRef.current = false;
-      return;
-    }
+    if (!loadedRef.current) return;
     setCloudSetting(CONFIG_CLOUD_KEY, config).catch((err) => {
       console.warn('[journal] cloud config push failed:', err);
     });
@@ -303,10 +303,7 @@ export function useTradeJournal(): UseTradeJournalResult {
 
   // Push payouts changes to cloud
   useEffect(() => {
-    if (skipNextPayoutsPushRef.current) {
-      skipNextPayoutsPushRef.current = false;
-      return;
-    }
+    if (!loadedRef.current) return;
     setCloudSetting(PAYOUTS_CLOUD_KEY, payouts).catch((err) => {
       console.warn('[journal] cloud payouts push failed:', err);
     });
@@ -314,10 +311,7 @@ export function useTradeJournal(): UseTradeJournalResult {
 
   // Push demon changes to cloud
   useEffect(() => {
-    if (skipNextDemonsPushRef.current) {
-      skipNextDemonsPushRef.current = false;
-      return;
-    }
+    if (!loadedRef.current) return;
     setCloudSetting(DEMONS_CLOUD_KEY, demons).catch((err) => {
       console.warn('[journal] cloud demons push failed:', err);
     });
