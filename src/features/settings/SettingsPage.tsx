@@ -9,6 +9,11 @@ import { Row } from '@/features/settings/Row';
 import { BenchmarkRow } from '@/features/settings/BenchmarkRow';
 import { BackupRow } from '@/features/backup/BackupRow';
 import { LOCAL_MODE } from '@/lib/mode';
+import { GetStarted } from '@/features/onboarding/GetStarted';
+
+function jump(id: string) {
+  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
 
 interface Props {
   config: JournalConfig;
@@ -20,6 +25,8 @@ interface Props {
   /** Deletes the account with all its trades and cash flow. Irreversible. Resolves to trades deleted. */
   onDeleteAccount: (id: string) => Promise<number>;
   onBack: () => void;
+  /** Leaves Setup and opens the trade form. */
+  onAddTrade: () => void;
 }
 
 /** A row being edited. New rows get a real id from their name when saved. */
@@ -30,7 +37,7 @@ interface DraftAccount extends Omit<AccountDef, 'startingBalance'> {
 
 const toDraft = (a: AccountDef): DraftAccount => ({ ...a, isNew: false, startingBalance: String(a.startingBalance) });
 
-export function SettingsPage({ config, trades, payouts, notice, onSave, onDeleteAccount, onBack }: Props) {
+export function SettingsPage({ config, trades, payouts, notice, onSave, onDeleteAccount, onBack, onAddTrade }: Props) {
   const { shareMode } = useShareMode();
   const [accounts, setAccounts] = useState<DraftAccount[]>(() => config.accounts.map(toDraft));
   const [maxDailyLoss, setMaxDailyLoss] = useState(config.maxDailyLoss != null ? String(config.maxDailyLoss) : '');
@@ -131,7 +138,7 @@ export function SettingsPage({ config, trades, payouts, notice, onSave, onDelete
 
   return (
     <Section
-      title="Settings"
+      title="Setup"
       description="Saving never changes past trades. Only Delete permanently removes them."
       actions={
         <>
@@ -151,6 +158,14 @@ export function SettingsPage({ config, trades, payouts, notice, onSave, onDelete
       )}
       {error && <p role="alert" className="mb-6 py-2.5 border-y border-down text-down">{error}</p>}
 
+      <GetStarted
+        hasAccounts={config.accounts.length > 0}
+        hasTrades={trades.length > 0}
+        onAddAccount={() => { addAccount(); jump('setup-accounts'); }}
+        onAddTrade={onAddTrade}
+        onJump={jump}
+      />
+
       <Row title="Name" description="Shown in the top bar, the browser tab and the sign-in screen.">
         <label className="block w-72 max-w-full">
           <span className="sr-only">Journal name</span>
@@ -165,6 +180,7 @@ export function SettingsPage({ config, trades, payouts, notice, onSave, onDelete
       </Row>
 
       <Row
+        id="setup-accounts"
         title="Accounts"
         description="The exchanges and brokers you trade on, stocks included. They appear in the trade form, filters, breakdown and account balances, in this order."
       >
@@ -294,8 +310,8 @@ export function SettingsPage({ config, trades, payouts, notice, onSave, onDelete
 
       <p className="pt-6 text-[12px] text-fg-3">
         {LOCAL_MODE
-          ? `Local setup: data is stored in this browser at ${window.location.host}. Benchmark and backup changes apply right away; the Save button covers the rows above them.`
-          : 'Synced setup: data is stored in your Supabase database. Benchmark and backup changes apply right away; the Save button covers the rows above them.'}
+          ? `Local setup: data is stored in this browser at ${window.location.host}. Benchmark and backup changes apply right away; Save covers the rows above them.`
+          : 'Synced setup: data is stored in your Supabase database. Benchmark and backup changes apply right away; Save covers the rows above them.'}
       </p>
     </Section>
   );

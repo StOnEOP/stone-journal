@@ -75,7 +75,7 @@ export function BackupRow() {
     : 'A copy of every trade and setting in one file. Restoring also moves a journal between setups, for example from local to synced.';
 
   return (
-    <Row title="Backup" description={description}>
+    <Row id="setup-backup" title="Backup" description={description}>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
         <Button onClick={exportBackup} disabled={busy}>Download backup</Button>
         <TextButton onClick={() => fileRef.current?.click()} disabled={busy}>Restore from a backup file</TextButton>

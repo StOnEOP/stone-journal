@@ -38,7 +38,7 @@ export function CashFlowDialog({ payouts, config, onAdd, onRemove, onClose }: Pr
     e.preventDefault();
     setError(null);
     const amt = parseFloat(amount);
-    if (!account) { setError('Add a trading account in Settings first'); return; }
+    if (!account) { setError('Add a trading account in Setup first'); return; }
     if (!Number.isFinite(amt) || amt === 0) { setError('Enter a non-zero amount (use - for withdrawal)'); return; }
     onAdd({
       date,

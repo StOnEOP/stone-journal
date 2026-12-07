@@ -14,11 +14,11 @@ export function BenchmarkRow() {
 
   if (!LOCAL_MODE) {
     return (
-      <Row title="S&P 500 comparison" description="BTC prices need no setup.">
+      <Row id="setup-spx" title="S&P 500 comparison" description="BTC prices need no setup.">
         <p className="text-fg-2 max-w-[640px]">
-          Prices come from Yahoo Finance with no key. That source is unofficial and can stop working without notice.
-          For a steadier source, add an <span className="text-fg">OANDA_API_TOKEN</span> to your server's environment
-          variables.{' '}
+          Prices come from OANDA when an <span className="text-fg">OANDA_API_TOKEN</span> is set in your server's
+          environment variables. Without one they come from Yahoo Finance, which needs no key but is unofficial and
+          can stop working without notice.{' '}
           <a href={SPX_GUIDE_URL} target="_blank" rel="noreferrer" className="text-accent hover:text-accent-hover underline underline-offset-4">How to set it up</a>
         </p>
       </Row>
@@ -33,6 +33,7 @@ export function BenchmarkRow() {
 
   return (
     <Row
+      id="setup-spx"
       title="S&P 500 comparison"
       description="BTC prices need no setup. The S&P 500 (tracked through SPY) needs a free Twelve Data key, saved in this browser only."
     >

@@ -5,7 +5,7 @@ import { LOCAL_MODE } from '@/lib/mode';
 //   token is set, otherwise Yahoo Finance).
 // - Local mode: there is no server, so the browser asks the source directly.
 //   BTC from Hyperliquid's public API. The S&P 500 needs a free Twelve Data key
-//   (SPY, the ETF that tracks the index), saved in this browser from Settings.
+//   (SPY, the ETF that tracks the index), saved in this browser from Setup.
 
 export interface Candle { time: number; close: number }
 

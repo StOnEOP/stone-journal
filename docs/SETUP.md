@@ -11,7 +11,7 @@ you. Nobody else hosts your journal or sees your data.
 | Use it on several devices | No | No, each browser has its own journal | Yes |
 | Accounts needed | None | GitHub, Vercel | GitHub, Vercel, Supabase |
 | Setup time | 5 minutes | 5 minutes | 15 minutes |
-| Password | No (it only runs on your computer) | No, so keep the address to yourself | Yes |
+| Password | Not needed: it only runs on your computer | Not needed: each visitor's browser holds only their own journal | Yes |
 | Needs | Node.js installed | Nothing | Nothing |
 
 Pick **Local** if you journal on one computer and want the quickest start. Pick
@@ -21,7 +21,7 @@ setup (see [Moving between setups](#moving-between-setups)).
 
 With either local setup, your journal lives in one browser at one address.
 Another browser, a private window, or clearing your browser's site data starts
-an empty journal. **Download a backup regularly** from Settings.
+an empty journal. **Download a backup regularly** from the Setup page.
 
 ## Local setup on your computer
 
@@ -114,14 +114,14 @@ Then follow [First steps](#first-steps).
 
 ## First steps
 
-A **Get started** list at the top of the journal walks you through these, and
-disappears when you're done:
+Open **Setup** in the top bar. A **Get started** list at the top of that page
+walks you through these, and disappears when you're done:
 
-1. **Settings:** name your journal and add each exchange or broker you trade
-   on, with its type and starting balance.
-2. **Add trade:** log your first trade. Performance, balances and trade review
-   fill in from there.
-3. **Local setups only:** download a backup from Settings.
+1. Name your journal and add each exchange or broker you trade on, with its
+   type and starting balance. Click **Save**.
+2. Log your first trade with **Add trade**. Performance, balances and trade
+   review fill in from there.
+3. **Local setups only:** download a backup.
 
 ## S&P 500 benchmark
 
@@ -143,7 +143,7 @@ version uses [Twelve Data](https://twelvedata.com), which has a free plan:
 
 1. Sign up for the free plan at twelvedata.com.
 2. Copy your API key from the Twelve Data dashboard.
-3. In PQ Journal, open **Settings > S&P 500 comparison**, paste the key and
+3. In PQ Journal, open **Setup > S&P 500 comparison**, paste the key and
    click **Save key**, then reload the page.
 
 The local version tracks the S&P 500 through **SPY**, the fund that follows the
@@ -152,8 +152,8 @@ never included in backups.
 
 ## Moving between setups
 
-1. In the old setup, open **Settings > Backup** and click **Download backup**.
-2. In the new setup, open **Settings > Backup**, click **Restore from a backup
+1. In the old setup, open **Setup > Backup** and click **Download backup**.
+2. In the new setup, open **Setup > Backup**, click **Restore from a backup
    file** and pick the file.
 
 Restoring only adds. Trades already in the journal are skipped, and nothing is
@@ -189,9 +189,9 @@ time.
 used before, in the same browser, outside a private window. If the browser's
 site data was cleared, restore your latest backup.
 
-**Safari.** Safari deletes a website's stored data if you use Safari for seven
-days without visiting that site. For a local setup, use Chrome, Edge, Firefox
-or Brave, or open your journal at least weekly and keep backups.
+**Safari.** Safari can clear a website's stored data when you haven't visited
+it for about a week. For a local setup, Chrome, Edge, Firefox or Brave are
+safer choices. In any browser, keep backups.
 
 **"Wrong password" when the password is right.** Environment variables only
 apply to deployments made after you set them. Redeploy and try again.
@@ -206,7 +206,7 @@ restore it. Your data is kept.
 
 **S&P 500 shows "Data unavailable".** In the synced setup, Yahoo Finance may be
 down or blocking requests: add an OANDA token (above). In a local setup, check
-the Twelve Data key in Settings.
+the Twelve Data key on the Setup page.
 
 ## For developers
 

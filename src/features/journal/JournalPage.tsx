@@ -8,7 +8,6 @@ import { TradeCalendar } from '@/features/trades/TradeCalendar';
 import { TradeLog } from '@/features/trades/TradeLog';
 import { TradeForm } from '@/features/trades/TradeForm';
 import { SettingsPage } from '@/features/settings/SettingsPage';
-import { GetStarted } from '@/features/onboarding/GetStarted';
 import { CashFlowDialog } from '@/features/accounts/CashFlowDialog';
 import { DemonFinder } from '@/features/trades/DemonFinder';
 import { PropFirms } from '@/features/prop/PropFirms';
@@ -184,7 +183,7 @@ export function JournalPage() {
               onClick={() => (view === 'settings' ? setView('journal') : openSettings())}
               aria-pressed={view === 'settings'}
               className={cx('self-stretch border-b-2 pt-0.5', view === 'settings' ? 'text-fg border-accent' : 'text-fg-2 hover:text-fg border-transparent')}
-            >Settings</button>
+            >Setup</button>
             <PrimaryButton onClick={openAddTrade}>Add trade</PrimaryButton>
           </div>
         </div>
@@ -208,23 +207,17 @@ export function JournalPage() {
               onSave={journal.updateConfig}
               onDeleteAccount={journal.deleteAccountPermanently}
               onBack={() => setView('journal')}
+              onAddTrade={() => { setView('journal'); openAddTrade(); }}
             />
           </div>
         ) : (
           <div className="space-y-12 pt-8">
-            {!journal.loading && (
-              <GetStarted
-                hasAccounts={journal.config.accounts.length > 0}
-                hasTrades={journal.trades.length > 0}
-                onOpenSettings={() => openSettings()}
-                onAddTrade={openAddTrade}
-              />
-            )}
             <div id="journal-performance" className="scroll-mt-16">
               <PerformanceSection
                 trades={journal.trades}
                 payouts={journal.payouts}
                 config={journal.config}
+                onOpenSetup={() => openSettings()}
                 afterKpis={
                   <TradingStats
                     stats={journal.stats}

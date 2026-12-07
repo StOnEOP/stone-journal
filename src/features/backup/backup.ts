@@ -112,7 +112,7 @@ export async function planRestore(b: Backup): Promise<RestorePlan> {
     newTrades,
     alreadyHere: b.trades.length - newTrades.length,
     settings: BACKUP_SETTINGS
-      .filter((s) => b.settings[s.key] != null)
+      .filter((s) => hasContent(b.settings[s.key]))
       .map((s) => ({ key: s.key, label: s.label, journalHasOwn: hasContent(values[BACKUP_SETTINGS.indexOf(s)]) })),
   };
 }
@@ -123,11 +123,12 @@ export async function planRestore(b: Backup): Promise<RestorePlan> {
  */
 export async function applyRestore(b: Backup, plan: RestorePlan, replaceSettings: boolean): Promise<number> {
   let added = 0;
-  for (const t of plan.newTrades) {
+  // Oldest first, so trades on the same day keep their order (newest is created last).
+  for (const t of [...plan.newTrades].reverse()) {
     const draft = { ...t };
     delete draft.created_at;
     delete draft.updated_at;
-    // Sequential on purpose: keeps order and stops at the first failure.
+    // Sequential: keeps that order and stops at the first failure.
     await createTrade(draft);
     added++;
   }

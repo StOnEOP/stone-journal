@@ -45,8 +45,8 @@ through each one step by step, no coding needed.
 | [Local, on your own free website](docs/SETUP.md#local-setup-on-your-own-free-website) | In your browser | No terminal: one Deploy button, no database |
 | [Synced](docs/SETUP.md#synced-setup) | Your own Supabase database | Using it on several devices, behind a password |
 
-Local setups keep each journal in one browser, so download backups from
-Settings. A backup also moves a journal from local to synced.
+Local setups keep each journal in one browser, so download backups from the
+Setup page. A backup also moves a journal from local to synced.
 
 ## Security model
 
@@ -80,7 +80,7 @@ src/
     onboarding/         Get started checklist
     performance/        Metrics, charts, monthly returns, benchmark sources
     prop/               Prop firm tracking
-    settings/           Settings tab
+    settings/           Setup page
     share-mode/         Hide-amounts mode
     trades/             Trade log, form, calendar, breakdown, demons
   lib/                  Data layer (API clients, local IndexedDB store), formatting
