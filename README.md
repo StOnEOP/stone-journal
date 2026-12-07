@@ -36,26 +36,29 @@ Supabase (Postgres). Charts by lightweight-charts. Tests with Vitest.
 
 ## Setup
 
-The [setup guide](docs/SETUP.md) walks through it step by step, no coding
-needed. In short:
+Three ways to run it, all self-hosted. The [setup guide](docs/SETUP.md) walks
+through each one step by step, no coding needed.
 
-1. Fork this repo.
-2. Create a free [Supabase](https://supabase.com) project and run
-   [`supabase/schema.sql`](supabase/schema.sql) in its SQL editor.
-3. Import the fork in [Vercel](https://vercel.com) with four environment
-   variables (see [`.env.example`](.env.example)) and deploy.
-4. Sign in, open Settings, and add the accounts you trade on.
+| Setup | Trades are stored | Good for |
+| --- | --- | --- |
+| [Local, on your computer](docs/SETUP.md#local-setup-on-your-computer) | In your browser | The quickest start: `npm install && npm start` |
+| [Local, on your own free website](docs/SETUP.md#local-setup-on-your-own-free-website) | In your browser | No terminal: one Deploy button, no database |
+| [Synced](docs/SETUP.md#synced-setup) | Your own Supabase database | Using it on several devices, behind a password |
 
-To run it locally: `npm install`, copy `.env.example` to `.env.local`, then
-`npx vercel dev`.
+Local setups keep each journal in one browser, so download backups from
+Settings. A backup also moves a journal from local to synced.
 
 ## Security model
 
-- One journal per deployment, protected by a single password (`AUTH_PASSWORD`).
-  Sessions are signed cookies (`AUTH_SECRET`), valid for 30 days.
-- The browser never talks to Supabase. All reads and writes go through the
-  `/api` routes, which check the session first. Keep the Supabase keys
-  server-side only and never prefix them with `VITE_`.
+- **Synced:** one journal per deployment, protected by a single password
+  (`AUTH_PASSWORD`). Sessions are signed cookies (`AUTH_SECRET`), valid for 30
+  days. The browser never talks to Supabase: all reads and writes go through
+  the `/api` routes, which check the session first. Keep the Supabase keys
+  server-side only.
+- **Local:** no server and no password. Data stays in the browser's IndexedDB
+  for that address. Anyone with access to that browser profile can open it.
+- Only environment variables prefixed `PQ_PUBLIC_` are ever built into the
+  browser bundle.
 
 ## Project structure
 
@@ -65,20 +68,22 @@ api/                    Vercel serverless functions
   auth.ts               Sign in / sign out
   trades.ts             Trade CRUD
   settings.ts           Journal settings (accounts, cash flow, prop firms)
-  *-candles.ts          BTC and SPX prices for benchmarks
+  *-candles.ts          BTC and S&P 500 prices for benchmarks
 src/
   app/                  App shell and error boundary
   features/             One folder per product area
     accounts/           Accounts, balances, cash flow
     auth/               Sign-in screen
+    backup/             Backup download and restore
     export/             PNG export
     journal/            Page layout and the journal data hook
-    performance/        Metrics, charts, monthly returns
+    onboarding/         Get started checklist
+    performance/        Metrics, charts, monthly returns, benchmark sources
     prop/               Prop firm tracking
     settings/           Settings tab
     share-mode/         Hide-amounts mode
     trades/             Trade log, form, calendar, breakdown, demons
-  lib/                  API clients, formatting, storage
+  lib/                  Data layer (API clients, local IndexedDB store), formatting
   types/                Shared domain types
   ui/                   Design system primitives
   styles/               Tailwind theme and global styles
@@ -94,7 +99,10 @@ Tests sit next to the code they cover (`*.test.ts`).
 
 | Command | What it does |
 | --- | --- |
-| `npm run dev` | Frontend only (no API). Use `npx vercel dev` for the full app. |
+| `npm start` | Build and open the local setup at http://localhost:4321 |
+| `npm run dev:local` | Local setup with hot reload |
+| `npm run build:local` | Static build of the local setup |
+| `npm run dev` | Synced frontend only (no API). Use `npx vercel dev` for the full app. |
 | `npm run build` | Typecheck and production build |
 | `npm run check` | Typecheck, lint and test |
 | `npm test` | Run the test suite |
