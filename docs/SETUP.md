@@ -11,7 +11,7 @@ you. Nobody else hosts your journal or sees your data.
 | Use it on several devices | No | No, each browser has its own journal | Yes |
 | Accounts needed | None | GitHub, Vercel | GitHub, Vercel, Supabase |
 | Setup time | 5 minutes | 5 minutes | 15 minutes |
-| Password | Not needed: it only runs on your computer | Not needed: each visitor's browser holds only their own journal | Yes |
+| Password | Not needed: it only runs on your computer | Not needed: each visitor's browser holds only their own journal | Yes, one you choose during setup |
 | Needs | Node.js installed | Nothing | Nothing |
 
 Pick **Local** if you journal on one computer and want the quickest start. Pick
@@ -79,11 +79,12 @@ Create free [GitHub](https://github.com), [Vercel](https://vercel.com) and
 3. Open [`supabase/schema.sql`](../supabase/schema.sql), copy all of it, paste
    it into the editor and click **Run**. You should see "Success. No rows
    returned".
-4. Click **Connect** at the top of the project (or open **Project Settings >
-   API Keys**) and keep this tab open. You need two values:
-   - **Project URL**, like `https://abcdefgh.supabase.co`
-   - **Publishable key**, starting with `sb_publishable_`. Older projects show
-     an **anon** key instead (a long value starting with `eyJ`). Either works.
+4. Keep this tab open. You need two values:
+   - **Project URL**: on the project's home page, under its name, with a
+     **Copy** button. It looks like `https://abcdefgh.supabase.co`.
+   - **Publishable key**: in **Project Settings > API Keys**, starting with
+     `sb_publishable_`. (Older projects also list a legacy **anon** key
+     starting with `eyJ`; it works too, but Supabase is retiring those.)
 
 Don't use the **secret** key. PQ Journal doesn't need it.
 
@@ -98,13 +99,17 @@ Don't use the **secret** key. PQ Journal doesn't need it.
    | Name | Value |
    | --- | --- |
    | `SUPABASE_URL` | The Project URL from step 2 |
-   | `SUPABASE_ANON_KEY` | The publishable (or anon) key from step 2 |
-   | `AUTH_PASSWORD` | The password you will sign in with |
-   | `AUTH_SECRET` | A long random string, at least 32 characters |
+   | `SUPABASE_ANON_KEY` | The publishable key from step 2 |
+   | `AUTH_PASSWORD` | **A password you make up now.** You'll type it to open your journal. |
+   | `AUTH_SECRET` | A long random string, at least 32 characters. You never type it again. |
+
+   **Your password:** there is no sign-up screen. Whatever you put in
+   `AUTH_PASSWORD` here *is* your journal's password. Save it in your password
+   manager before you click Deploy. See [Your password](#your-password-synced-setup)
+   if you forget it.
 
    For `AUTH_SECRET`, use a password manager's generator or any long random
-   text. You never type it again. In a terminal, `openssl rand -hex 32` makes
-   one.
+   text. In a terminal, `openssl rand -hex 32` makes one.
 
 3. Click **Deploy** and wait about a minute.
 4. Open the address Vercel shows (ending in `.vercel.app`) and sign in with
@@ -169,11 +174,19 @@ If the release notes mention a database change, run the named file from
 folder (or `git pull`), then run `npm install` and `npm start`. Your data is
 in the browser, not the folder, so it is kept.
 
-## Changing your password (synced)
+## Your password (synced setup)
 
-In Vercel, go to **Settings > Environment Variables**, edit `AUTH_PASSWORD`,
-then redeploy. To also sign out every device, change `AUTH_SECRET` at the same
-time.
+You choose it yourself: it's the `AUTH_PASSWORD` value you entered when you
+deployed. Nobody else has it, and there is no account or email reset.
+
+**Forgot it, or want to change it?** In Vercel, open your project, go to
+**Settings > Environment Variables**, and look at or edit `AUTH_PASSWORD`. Then
+redeploy (**Deployments**, the three dots on the latest one, **Redeploy**). To
+also sign out every device, change `AUTH_SECRET` at the same time.
+
+Signing in keeps you signed in on that browser for 30 days.
+
+The local setups have no password.
 
 ## Troubleshooting
 
@@ -186,7 +199,11 @@ it for about a week. For a local setup, Chrome, Edge, Firefox or Brave are
 safer choices. In any browser, keep backups.
 
 **"Wrong password" when the password is right.** Environment variables only
-apply to deployments made after you set them. Redeploy and try again.
+apply to deployments made after you set them. Redeploy and try again. Check
+for a space at the start or end of `AUTH_PASSWORD` in Vercel.
+
+**"No password is set up for this journal yet".** `AUTH_PASSWORD` is missing in
+Vercel. Add it under **Settings > Environment Variables**, then redeploy.
 
 **Signed in, but trades won't save.** Check `SUPABASE_URL` and
 `SUPABASE_ANON_KEY` for typos or extra spaces, and that `schema.sql` ran
