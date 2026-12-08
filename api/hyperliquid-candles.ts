@@ -7,7 +7,7 @@
  * softens dashboard polling.
  */
 
-import type { VercelRequest, VercelResponse } from '@vercel/node';
+import type { VercelRequest, VercelResponse } from './_lib/http.js';
 import { requireAuth } from './_lib/auth.js';
 import { errorMessage } from './_lib/supabase.js';
 

@@ -6,7 +6,7 @@
  *   DELETE /api/auth                  → 200 + clears cookie
  */
 
-import type { VercelRequest, VercelResponse } from '@vercel/node';
+import type { VercelRequest, VercelResponse } from './_lib/http.js';
 import {
   clearAuthCookie,
   expectedPassword,

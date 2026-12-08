@@ -7,7 +7,7 @@
  * with no key. See _lib/spx.ts.
  */
 
-import type { VercelRequest, VercelResponse } from '@vercel/node';
+import type { VercelRequest, VercelResponse } from './_lib/http.js';
 import { requireAuth } from './_lib/auth.js';
 import { errorMessage } from './_lib/supabase.js';
 import { parseCount, spxFromOanda, spxFromYahoo } from './_lib/spx.js';

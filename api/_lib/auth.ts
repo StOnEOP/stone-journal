@@ -10,7 +10,7 @@
  * Lives under api/_lib: Vercel does not turn underscore-prefixed paths into routes.
  */
 
-import type { VercelRequest, VercelResponse } from '@vercel/node';
+import type { VercelRequest, VercelResponse } from './http.js';
 import { createHmac, timingSafeEqual } from 'crypto';
 
 const COOKIE_NAME = 'auth';
