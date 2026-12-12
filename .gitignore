@@ -21,7 +21,6 @@ npm-debug.log*
 # Local agent and tool state
 .claude/
 .mcp.json
-CLAUDE.md
 .playwright-mcp/
 
 # Local-only legacy tools, not part of the journal
