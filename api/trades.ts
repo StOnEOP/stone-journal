@@ -12,7 +12,7 @@
  * anon key never leaves the server. Schema: supabase/schema.sql.
  */
 
-import type { VercelRequest, VercelResponse } from '@vercel/node';
+import type { VercelRequest, VercelResponse } from './_lib/http.js';
 import { requireAuth } from './_lib/auth.js';
 import { errorMessage, supabaseConfig, USER_ID } from './_lib/supabase.js';
 
