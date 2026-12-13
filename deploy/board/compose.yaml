@@ -53,6 +53,27 @@ services:
       retries: 5
       start_period: 60s
 
+  # Nightly pg_dump at 03:00 Lisbon time into ./backups, keeping the newest 30.
+  # The loop is backup.sh; run `docker compose exec backup bash /pq-journal/backup.sh once`
+  # for a dump now. No health check: it sleeps almost all day.
+  backup:
+    image: postgres:17
+    restart: unless-stopped
+    init: true
+    entrypoint: ["bash", "/pq-journal/backup.sh"]
+    environment:
+      TZ: Europe/Lisbon
+      PGHOST: db
+      PGUSER: postgres
+      PGDATABASE: postgres
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - ./backup.sh:/pq-journal/backup.sh:ro
+      - ./backups:/backups
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
   pq-journal-db:
     name: pq-journal-db

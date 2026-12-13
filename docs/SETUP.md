@@ -233,8 +233,9 @@ npm run check            # typecheck, lint and tests
 
 This fork also runs the synced setup on a home server (a Radxa Dragon Q8B)
 instead of Vercel and Supabase. Everything board-only lives in `deploy/board/`:
-the server, `Dockerfile`, `compose.yaml` (app, PostgREST and Postgres 17),
-the first-init script `init-db.sh`, and `.env.example`. The app is published
+the server, `Dockerfile`, `compose.yaml` (app, PostgREST, Postgres 17 and a
+nightly backup), the first-init script `init-db.sh`, the backup script
+`backup.sh`, and `.env.example`. The app is published
 only on `127.0.0.1:3300`; PostgREST and Postgres publish no port.
 
 ### Files on the board
@@ -245,6 +246,8 @@ The stack lives in `/opt/apps/pq-journal/`:
 /opt/apps/pq-journal/
   compose.yaml     # copy of deploy/board/compose.yaml
   init-db.sh       # copy of deploy/board/init-db.sh
+  backup.sh        # copy of deploy/board/backup.sh
+  backups/         # nightly dumps, created by the backup service
   supabase/        # copy of the repo's supabase/ (schema.sql and migrations/)
   .env             # secrets, mode 600, never committed
 ```
@@ -316,8 +319,8 @@ Postgres, so a rotation changes both places. In `/opt/apps/pq-journal`:
 3. Put the same value in `.env` (`AUTHENTICATOR_PASSWORD` or
    `POSTGRES_PASSWORD`).
 4. Run `docker compose up -d`. Compose recreates the services whose settings
-   changed, so PostgREST reconnects with the new password. Data is kept in the
-   volume.
+   changed, so PostgREST reconnects with the new password and the backup
+   service dumps with the new superuser password. Data is kept in the volume.
 
 ### Change the journal password
 
@@ -350,3 +353,62 @@ without a backup:
 3. Run `docker compose up -d`.
 
 If you used an OANDA token, create a new one in your OANDA account.
+
+### Backups and restore
+
+The `backup` service dumps the database every night at 03:00 Lisbon time with
+`pg_dump -Fc`. Dumps land in `/opt/apps/pq-journal/backups/` as
+`pq-journal-YYYY-MM-DD.dump`, and only the newest 30 are kept. A failed dump
+leaves the existing ones alone and shows in `docker compose logs backup`. The
+dumps sit on the same disk as the database, so copy them elsewhere if you want
+them to survive a disk failure.
+
+All commands below run in `/opt/apps/pq-journal`.
+
+**Dump now.** This writes (or replaces) today's dump and prunes to 30:
+
+```sh
+docker compose exec backup bash /pq-journal/backup.sh once
+```
+
+**Restore a dump.** Stop the services that use the database, restore, then
+start them again. Pick the dump to restore from `ls backups/`:
+
+```sh
+docker compose stop app postgrest
+docker compose exec -T backup pg_restore --clean --if-exists --single-transaction \
+  -d postgres /backups/pq-journal-YYYY-MM-DD.dump
+docker compose start postgrest app
+```
+
+`--single-transaction` means a failed restore changes nothing.
+
+**Recover onto a fresh volume** (the `pq-journal-db` volume was lost or
+removed). The dumps don't contain the `anon` and `authenticator` roles, so let
+`init-db.sh` create them first:
+
+1. Run `docker compose up -d` and wait until `docker compose ps` shows `db` as
+   healthy. The first start runs `init-db.sh` and creates an empty schema.
+2. Restore the newest dump as above (stop `app` and `postgrest`,
+   `pg_restore`, start them again).
+
+**Restore drill.** Check that the newest dump actually restores, without
+touching the live database. Take a fresh dump first so the counts can match:
+
+```sh
+docker compose exec backup bash /pq-journal/backup.sh once
+newest=$(ls backups/pq-journal-*.dump | tail -n 1)
+docker run -d --name pq-restore-drill -e POSTGRES_PASSWORD=drill \
+  -v "$PWD/backups:/backups:ro" postgres:17
+until docker exec pq-restore-drill pg_isready -q -h 127.0.0.1 -U postgres; do sleep 1; done
+docker exec pq-restore-drill psql -U postgres -v ON_ERROR_STOP=1 \
+  -c 'create role anon nologin' -c 'create role authenticator login noinherit'
+docker exec pq-restore-drill pg_restore -U postgres -d postgres \
+  --clean --if-exists --single-transaction "/backups/${newest##*/}"
+docker exec pq-restore-drill psql -U postgres -tAc 'select count(*) from trades'
+docker compose exec -T db psql -U postgres -tAc 'select count(*) from trades'
+docker rm -f pq-restore-drill
+```
+
+The two counts should be the same. The throwaway container needs the two roles
+because the dump grants to them.
