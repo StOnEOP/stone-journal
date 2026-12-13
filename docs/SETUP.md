@@ -228,3 +228,307 @@ npm run dev:local        # local setup with hot reload, http://localhost:4321
 cp .env.example .env.local && npx vercel dev   # synced setup with the API
 npm run check            # typecheck, lint and tests
 ```
+
+## Board deploy (this fork)
+
+This fork also runs the synced setup on a home server (a Radxa Dragon Q8B)
+instead of Vercel and Supabase. Everything board-only lives in `deploy/board/`:
+the server, `Dockerfile`, `compose.yaml` (app, PostgREST, Postgres 17 and a
+nightly backup), the first-init script `init-db.sh`, the backup script
+`backup.sh`, and `.env.example`. The app is published
+only on `127.0.0.1:3300`; PostgREST and Postgres publish no port.
+
+### Files on the board
+
+The stack lives in `/opt/apps/pq-journal/`:
+
+```
+/opt/apps/pq-journal/
+  compose.yaml     # copy of deploy/board/compose.yaml
+  init-db.sh       # copy of deploy/board/init-db.sh
+  backup.sh        # copy of deploy/board/backup.sh
+  backups/         # nightly dumps, created by the backup service
+  supabase/        # copy of the repo's supabase/ (schema.sql and migrations/)
+  .env             # secrets, mode 600, never committed
+```
+
+`init-db.sh` and `supabase/` are read only on the first start with an empty
+database volume (`pq-journal-db`). It creates the `anon` and `authenticator`
+roles, then runs `schema.sql` and every file in `supabase/migrations/` in name
+order. Later migrations are applied by hand.
+
+### Create `.env`
+
+Copy `deploy/board/.env.example` to `.env` next to `compose.yaml` and fill in
+each key:
+
+| Key | Value |
+| --- | --- |
+| `AUTH_PASSWORD` | A password you choose. If it contains `$`, wrap it in single quotes. |
+| `AUTH_SECRET` | `openssl rand -hex 32` |
+| `POSTGRES_PASSWORD` | `openssl rand -hex 24` |
+| `AUTHENTICATOR_PASSWORD` | `openssl rand -hex 24` |
+| `OANDA_API_TOKEN` | Optional, see [S&P 500 benchmark](#sp-500-benchmark). |
+| `PQ_SUPABASE_DIR` | `./supabase` on the board. Leave it unset in the repo. |
+
+```sh
+cd /opt/apps/pq-journal
+cp .env.example .env     # or paste the file's contents
+chmod 600 .env
+openssl rand -hex 32     # paste as AUTH_SECRET
+openssl rand -hex 24     # paste as POSTGRES_PASSWORD
+openssl rand -hex 24     # paste as AUTHENTICATOR_PASSWORD
+docker compose up -d
+```
+
+Compose reads `.env` only to fill in `${VAR}` values in `compose.yaml`, and
+each service gets only the keys it needs. `docker compose config` fails with a
+clear message if a required key is missing.
+
+### First-time setup on the board
+
+The journal is reachable only through Tailscale, at
+`https://radxa-dragon-q8b.<tailnet>.ts.net/`. Nothing listens on the LAN.
+
+1. **Tailscale.** Install it as a host package from Tailscale's apt repo and
+   join your tailnet. Join the PC and the phone too.
+
+   ```sh
+   curl -fsSL https://tailscale.com/install.sh | sh   # adds the apt repo and installs
+   sudo tailscale up                                  # opens a login link
+   ```
+
+2. **Admin console** (login.tailscale.com → DNS): turn on **MagicDNS** and
+   **HTTPS Certificates**. Leave the board's key expiry at the default.
+3. **Files.** Create `/opt/apps/pq-journal/` owned by `radxa`, and copy
+   `compose.yaml`, `init-db.sh`, `backup.sh` and `supabase/` into it from the
+   repo (see [Files on the board](#files-on-the-board)). Create `.env` as
+   above, with `PQ_SUPABASE_DIR=./supabase`, mode `600`.
+4. **Start.** `apps-update` pulls `ghcr.io/stoneop/stone-journal:main` and
+   brings the stack up, or start it now with `docker compose up -d`.
+   `docker compose ps` should show `app`, `postgrest`, `db` (healthy) and
+   `backup`.
+5. **Serve it on the tailnet.**
+
+   ```sh
+   sudo tailscale serve --bg http://127.0.0.1:3300
+   tailscale serve status    # shows the https://…ts.net/ address
+   ```
+
+6. **Move your data in.** In the old browser, download a backup from the
+   Setup page. Open the new address, log in, and restore it on the Setup page.
+
+### Tailscale key expired
+
+The board's node key expires after the default period (180 days). When it
+does, the board drops off the tailnet and the address stops answering, but the
+stack keeps running and no data is lost.
+
+- **Renew from the board** over a LAN SSH session: `sudo tailscale up`, then
+  open the printed login link. `tailscale serve` settings survive
+  re-authentication. Check with `tailscale serve status`.
+- **Before it expires:** the admin console's Machines page shows the expiry
+  date, and Tailscale emails a warning. Re-authenticate early with
+  `sudo tailscale up --force-reauth` (run it over LAN SSH, since it drops the
+  tailnet connection briefly).
+
+### Try it on a PC first
+
+From the repo root, with Docker running and `deploy/board/.env` created as
+above (leave `PQ_SUPABASE_DIR` unset):
+
+```sh
+docker build -f deploy/board/Dockerfile -t ghcr.io/stoneop/stone-journal:main .
+docker compose -f deploy/board/compose.yaml up -d
+```
+
+Open `http://127.0.0.1:3300`. To start over with an empty database, run
+`docker compose -f deploy/board/compose.yaml down` and
+`docker volume rm pq-journal-db`.
+
+### Updates
+
+Shipping is a push to the fork's `main`. The `check` workflow runs
+`npm run check` and the board tests; only if it passes does the `image`
+workflow build the arm64 image and push `ghcr.io/stoneop/stone-journal:main`
+and `:<commit sha>` to private GHCR. The board's `apps-update` timer runs
+every 5 minutes, pulls, and restarts whatever changed, so a push reaches the
+board within about 5 minutes. Both workflows run only on this fork.
+
+The routine for taking upstream changes:
+
+1. Merge upstream into the fork's `main` locally.
+2. Work through the [after-merge checklist](#after-merge-checklist), including
+   any new migrations.
+3. Push `main`.
+4. CI builds the image, and the board picks it up within about 5 minutes.
+
+`apps-update` only pulls images. If the merge or a fork change touched
+`deploy/board/compose.yaml` or `init-db.sh`, copy the new file to
+`/opt/apps/pq-journal/` yourself.
+
+### After-merge checklist
+
+Upstream changes can merge cleanly and still break the board. After merging,
+check the diff for:
+
+- A Supabase service other than `/rest/v1` (auth, storage). PostgREST only
+  serves `/rest/v1`.
+- Changes to how `api/_lib/supabase.ts` builds URLs. The board tests catch a
+  broken `/rest/v1` rewrite.
+- Vercel-only features: the Edge runtime, `rewrites`, per-function config.
+- A new npm runtime dependency in a handler. The runtime image has no
+  `node_modules`, so it would need adding to the board `Dockerfile`.
+- A `vercel.json` header `source` other than `/(.*)`. The board server refuses
+  to start on it.
+- New files under `supabase/migrations/`. Apply each one on the board by hand,
+  **before pushing the merge**, so new code never runs against a missing
+  column:
+
+  ```sh
+  ssh q8b 'cd /opt/apps/pq-journal && docker compose exec -T db psql -U postgres -v ON_ERROR_STOP=1' < supabase/migrations/<file>.sql
+  ```
+
+  This is safe ahead of the code because upstream migrations are additive and
+  idempotent, and the old code ignores new columns. Also copy the file into
+  `/opt/apps/pq-journal/supabase/migrations/`, so a fresh database gets it on
+  first start.
+
+### Pause updates
+
+To stop `apps-update` from pulling and restarting the journal, for example
+while testing something on the board:
+
+```sh
+touch /opt/apps/pq-journal/.no-auto-update
+```
+
+Delete the file to resume; the next timer run pulls the latest `:main`.
+
+### Roll back
+
+Every image is also tagged with its commit, so a bad release can be undone by
+pinning an older one. In `/opt/apps/pq-journal/compose.yaml`, change the app's
+image from `ghcr.io/stoneop/stone-journal:main` to
+`ghcr.io/stoneop/stone-journal:<commit sha>` (the full sha of a good commit on
+`main`), then run `docker compose up -d`. `apps-update` keeps pulling the
+pinned tag, which never changes, so the board stays there.
+
+When a fixed `main` is built, set the image back to `:main`. Rolling back the
+code doesn't undo migrations; restore a backup for that.
+
+### Change the database passwords
+
+The `POSTGRES_PASSWORD` and `AUTHENTICATOR_PASSWORD` values in `.env` are only
+used to create the database on first start. After that, the passwords live in
+Postgres, so a rotation changes both places. In `/opt/apps/pq-journal`:
+
+1. Generate a new value with `openssl rand -hex 24`.
+2. Set it in Postgres. Inside the `db` container, `psql` signs in as `postgres`
+   without a password:
+
+   ```sh
+   docker compose exec -T db psql -U postgres -v ON_ERROR_STOP=1 -v pw=NEW_VALUE <<'SQL'
+   alter role authenticator password :'pw';
+   SQL
+   ```
+
+   For the superuser, use `alter role postgres password :'pw';` instead.
+3. Put the same value in `.env` (`AUTHENTICATOR_PASSWORD` or
+   `POSTGRES_PASSWORD`).
+4. Run `docker compose up -d`. Compose recreates the services whose settings
+   changed, so PostgREST reconnects with the new password and the backup
+   service dumps with the new superuser password. Data is kept in the volume.
+
+### Change the journal password
+
+Change `AUTH_PASSWORD` in `.env`, and change `AUTH_SECRET` at the same time
+(`openssl rand -hex 32`). Changing only the password leaves every existing
+sign-in valid for up to 30 days; a new secret signs out every device. Then run
+`docker compose up -d`.
+
+### Lost `.env`
+
+Nothing in `.env` is needed to read the data, so a lost file is recoverable
+without a backup:
+
+1. Create a new `.env` with fresh values for every key, as in
+   [Create `.env`](#create-env). A new `AUTH_PASSWORD` and `AUTH_SECRET` just
+   sign out every device.
+2. Set the two new database passwords in Postgres, which still has the old
+   ones. `psql` inside the `db` container needs no password:
+
+   ```sh
+   docker compose exec -T db psql -U postgres -v ON_ERROR_STOP=1 \
+     -v authenticator_pw=NEW_AUTHENTICATOR_PASSWORD -v postgres_pw=NEW_POSTGRES_PASSWORD <<'SQL'
+   alter role authenticator password :'authenticator_pw';
+   alter role postgres password :'postgres_pw';
+   SQL
+   ```
+
+   If the `db` container isn't running, start it alone first with
+   `docker compose up -d db`.
+3. Run `docker compose up -d`.
+
+If you used an OANDA token, create a new one in your OANDA account.
+
+### Backups and restore
+
+The `backup` service dumps the database every night at 03:00 Lisbon time with
+`pg_dump -Fc`. Dumps land in `/opt/apps/pq-journal/backups/` as
+`pq-journal-YYYY-MM-DD.dump`, and only the newest 30 are kept. A failed dump
+leaves the existing ones alone and shows in `docker compose logs backup`. The
+dumps sit on the same disk as the database, so copy them elsewhere if you want
+them to survive a disk failure. Each dump is owned by root with mode 600, so
+reading one on the host (to copy it, say) needs `sudo`; the commands below read
+them inside containers, which run as root, and need no `sudo`.
+
+All commands below run in `/opt/apps/pq-journal`.
+
+**Dump now.** This writes (or replaces) today's dump and prunes to 30:
+
+```sh
+docker compose exec backup bash /pq-journal/backup.sh once
+```
+
+**Restore a dump.** Stop the services that use the database, restore, then
+start them again. Pick the dump to restore from `ls backups/`:
+
+```sh
+docker compose stop app postgrest
+docker compose exec -T backup pg_restore --clean --if-exists --single-transaction \
+  -d postgres /backups/pq-journal-YYYY-MM-DD.dump
+docker compose start postgrest app
+```
+
+`--single-transaction` means a failed restore changes nothing.
+
+**Recover onto a fresh volume** (the `pq-journal-db` volume was lost or
+removed). The dumps don't contain the `anon` and `authenticator` roles, so let
+`init-db.sh` create them first:
+
+1. Run `docker compose up -d` and wait until `docker compose ps` shows `db` as
+   healthy. The first start runs `init-db.sh` and creates an empty schema.
+2. Restore the newest dump as above (stop `app` and `postgrest`,
+   `pg_restore`, start them again).
+
+**Restore drill.** Check that the newest dump actually restores, without
+touching the live database. Take a fresh dump first so the counts can match:
+
+```sh
+docker compose exec backup bash /pq-journal/backup.sh once
+newest=$(ls backups/pq-journal-*.dump | tail -n 1)
+docker run -d --name pq-restore-drill -e POSTGRES_PASSWORD=drill \
+  -v "$PWD/backups:/backups:ro" postgres:17
+until docker exec pq-restore-drill pg_isready -q -h 127.0.0.1 -U postgres; do sleep 1; done
+docker exec pq-restore-drill psql -U postgres -v ON_ERROR_STOP=1 \
+  -c 'create role anon nologin' -c 'create role authenticator login noinherit'
+docker exec pq-restore-drill pg_restore -U postgres -d postgres \
+  --clean --if-exists --single-transaction "/backups/${newest##*/}"
+docker exec pq-restore-drill psql -U postgres -tAc 'select count(*) from trades'
+docker compose exec -T db psql -U postgres -tAc 'select count(*) from trades'
+docker rm -f pq-restore-drill
+```
+
+The two counts should be the same. The throwaway container needs the two roles
+because the dump grants to them.

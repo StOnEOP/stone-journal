@@ -1,0 +1,10 @@
+{
+  // Compiles the api/ handlers and the board server to JavaScript for the board image.
+  "extends": "../../tsconfig.api.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "rootDir": "../..",
+    "outDir": "build"
+  },
+  "include": ["../../api", "server.ts"]
+}

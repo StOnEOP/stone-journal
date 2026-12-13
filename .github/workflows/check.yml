@@ -1,0 +1,27 @@
+name: check
+
+# Fork-only (upstream ships no workflows): checks every push to main, then runs the board tests.
+# The image workflow builds only after this one succeeds, so a red main never produces an image.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: github.repository == 'StOnEOP/stone-journal'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npx vitest run --config deploy/board/vitest.config.ts

@@ -1,0 +1,13 @@
+# Build context for deploy/board/Dockerfile. Patterns are anchored at the repo
+# root, so use **/ for anything that can appear in a subfolder.
+**/node_modules
+**/.env*
+**/*.log
+**/*.tsbuildinfo
+.git
+.claude
+.vercel
+.playwright-mcp
+dist
+deploy/board/build
+docs
