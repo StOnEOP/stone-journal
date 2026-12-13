@@ -1,0 +1,58 @@
+# PQ Journal on the board: app, PostgREST and Postgres. See docs/SETUP.md, "Board deploy".
+# Secrets come from .env next to this file through ${VAR} substitution only (no env_file),
+# so each service sees just the keys mapped below. Keys are listed in .env.example.
+name: pq-journal
+
+services:
+  app:
+    image: ghcr.io/stoneop/stone-journal:main
+    restart: unless-stopped
+    init: true
+    ports:
+      - "127.0.0.1:3300:3000"
+    environment:
+      AUTH_PASSWORD: ${AUTH_PASSWORD:?set AUTH_PASSWORD in .env}
+      AUTH_SECRET: ${AUTH_SECRET:?set AUTH_SECRET in .env}
+      OANDA_API_TOKEN: ${OANDA_API_TOKEN:-}
+      # The board server sends the handlers' /rest/v1/ calls to the PostgREST root.
+      SUPABASE_URL: http://postgrest:3000
+      # Not a JWT, so no Bearer header is sent. PostgREST has no JWT secret.
+      SUPABASE_ANON_KEY: board-local
+    depends_on:
+      - postgrest
+
+  postgrest:
+    image: postgrest/postgrest:v16.8
+    restart: unless-stopped
+    environment:
+      PGRST_DB_URI: postgres://authenticator:${AUTHENTICATOR_PASSWORD:?set AUTHENTICATOR_PASSWORD in .env}@db:5432/postgres
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_DB_SCHEMAS: public
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      AUTHENTICATOR_PASSWORD: ${AUTHENTICATOR_PASSWORD:?set AUTHENTICATOR_PASSWORD in .env}
+    volumes:
+      - pq-journal-db:/var/lib/postgresql/data
+      # First init only (empty volume). PQ_SUPABASE_DIR defaults to the repo layout;
+      # on the board it points at the copy next to this file (see .env.example).
+      - ./init-db.sh:/docker-entrypoint-initdb.d/init-db.sh:ro
+      - ${PQ_SUPABASE_DIR:-../../supabase}:/pq-journal/supabase:ro
+    healthcheck:
+      # TCP, not the socket: the image's temporary init server listens on the socket only,
+      # so this stays unhealthy until the first init has finished.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
+volumes:
+  pq-journal-db:
+    name: pq-journal-db

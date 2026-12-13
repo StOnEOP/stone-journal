@@ -228,3 +228,125 @@ npm run dev:local        # local setup with hot reload, http://localhost:4321
 cp .env.example .env.local && npx vercel dev   # synced setup with the API
 npm run check            # typecheck, lint and tests
 ```
+
+## Board deploy (this fork)
+
+This fork also runs the synced setup on a home server (a Radxa Dragon Q8B)
+instead of Vercel and Supabase. Everything board-only lives in `deploy/board/`:
+the server, `Dockerfile`, `compose.yaml` (app, PostgREST and Postgres 17),
+the first-init script `init-db.sh`, and `.env.example`. The app is published
+only on `127.0.0.1:3300`; PostgREST and Postgres publish no port.
+
+### Files on the board
+
+The stack lives in `/opt/apps/pq-journal/`:
+
+```
+/opt/apps/pq-journal/
+  compose.yaml     # copy of deploy/board/compose.yaml
+  init-db.sh       # copy of deploy/board/init-db.sh
+  supabase/        # copy of the repo's supabase/ (schema.sql and migrations/)
+  .env             # secrets, mode 600, never committed
+```
+
+`init-db.sh` and `supabase/` are read only on the first start with an empty
+database volume (`pq-journal-db`). It creates the `anon` and `authenticator`
+roles, then runs `schema.sql` and every file in `supabase/migrations/` in name
+order. Later migrations are applied by hand.
+
+### Create `.env`
+
+Copy `deploy/board/.env.example` to `.env` next to `compose.yaml` and fill in
+each key:
+
+| Key | Value |
+| --- | --- |
+| `AUTH_PASSWORD` | A password you choose. If it contains `$`, wrap it in single quotes. |
+| `AUTH_SECRET` | `openssl rand -hex 32` |
+| `POSTGRES_PASSWORD` | `openssl rand -hex 24` |
+| `AUTHENTICATOR_PASSWORD` | `openssl rand -hex 24` |
+| `OANDA_API_TOKEN` | Optional, see [S&P 500 benchmark](#sp-500-benchmark). |
+| `PQ_SUPABASE_DIR` | `./supabase` on the board. Leave it unset in the repo. |
+
+```sh
+cd /opt/apps/pq-journal
+cp .env.example .env     # or paste the file's contents
+chmod 600 .env
+openssl rand -hex 32     # paste as AUTH_SECRET
+openssl rand -hex 24     # paste as POSTGRES_PASSWORD
+openssl rand -hex 24     # paste as AUTHENTICATOR_PASSWORD
+docker compose up -d
+```
+
+Compose reads `.env` only to fill in `${VAR}` values in `compose.yaml`, and
+each service gets only the keys it needs. `docker compose config` fails with a
+clear message if a required key is missing.
+
+### Try it on a PC first
+
+From the repo root, with Docker running and `deploy/board/.env` created as
+above (leave `PQ_SUPABASE_DIR` unset):
+
+```sh
+docker build -f deploy/board/Dockerfile -t ghcr.io/stoneop/stone-journal:main .
+docker compose -f deploy/board/compose.yaml up -d
+```
+
+Open `http://127.0.0.1:3300`. To start over with an empty database, run
+`docker compose -f deploy/board/compose.yaml down` and
+`docker volume rm pq-journal-db`.
+
+### Change the database passwords
+
+The `POSTGRES_PASSWORD` and `AUTHENTICATOR_PASSWORD` values in `.env` are only
+used to create the database on first start. After that, the passwords live in
+Postgres, so a rotation changes both places. In `/opt/apps/pq-journal`:
+
+1. Generate a new value with `openssl rand -hex 24`.
+2. Set it in Postgres. Inside the `db` container, `psql` signs in as `postgres`
+   without a password:
+
+   ```sh
+   docker compose exec -T db psql -U postgres -v ON_ERROR_STOP=1 -v pw=NEW_VALUE <<'SQL'
+   alter role authenticator password :'pw';
+   SQL
+   ```
+
+   For the superuser, use `alter role postgres password :'pw';` instead.
+3. Put the same value in `.env` (`AUTHENTICATOR_PASSWORD` or
+   `POSTGRES_PASSWORD`).
+4. Run `docker compose up -d`. Compose recreates the services whose settings
+   changed, so PostgREST reconnects with the new password. Data is kept in the
+   volume.
+
+### Change the journal password
+
+Change `AUTH_PASSWORD` in `.env`, and change `AUTH_SECRET` at the same time
+(`openssl rand -hex 32`). Changing only the password leaves every existing
+sign-in valid for up to 30 days; a new secret signs out every device. Then run
+`docker compose up -d`.
+
+### Lost `.env`
+
+Nothing in `.env` is needed to read the data, so a lost file is recoverable
+without a backup:
+
+1. Create a new `.env` with fresh values for every key, as in
+   [Create `.env`](#create-env). A new `AUTH_PASSWORD` and `AUTH_SECRET` just
+   sign out every device.
+2. Set the two new database passwords in Postgres, which still has the old
+   ones. `psql` inside the `db` container needs no password:
+
+   ```sh
+   docker compose exec -T db psql -U postgres -v ON_ERROR_STOP=1 \
+     -v authenticator_pw=NEW_AUTHENTICATOR_PASSWORD -v postgres_pw=NEW_POSTGRES_PASSWORD <<'SQL'
+   alter role authenticator password :'authenticator_pw';
+   alter role postgres password :'postgres_pw';
+   SQL
+   ```
+
+   If the `db` container isn't running, start it alone first with
+   `docker compose up -d db`.
+3. Run `docker compose up -d`.
+
+If you used an OANDA token, create a new one in your OANDA account.

@@ -1,0 +1,2 @@
+# The init script runs inside the Linux postgres container: keep LF on Windows checkouts.
+*.sh text eol=lf
