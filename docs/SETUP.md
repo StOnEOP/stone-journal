@@ -303,23 +303,26 @@ LAN.
 
    Install Tailscale on the PC and the phone too, and sign them in with your
    account.
-2. **Tag for the board.** In the admin console (login.tailscale.com), open
-   **Access controls**. A Service host must join under a tag, not your user
-   account. Add a tag owner to the policy, then save:
+2. **Tag for the board.** A Service host must join under a tag, not your
+   user account, and the tag must be in the saved policy first. Otherwise the
+   join fails with "requested tags [tag:apps] are invalid or not permitted".
+   In the admin console (login.tailscale.com), open **Access controls >
+   JSON editor**, add this at the top level, then save:
 
    ```json
    "tagOwners": {
      "tag:apps": ["autogroup:admin"]
-   }
+   },
    ```
 
+   **Access controls > Definitions** has a Tags section that does the same.
 3. **Join the board under that tag.** Over LAN SSH:
 
    ```sh
    sudo tailscale up --advertise-tags=tag:apps   # opens a login link
    ```
 
-   On the Machines page the board should show `tag:apps` and no user.
+   If an earlier attempt failed, add `--force-reauth`. On the Machines page the board should show `tag:apps` and no user.
 4. **DNS.** In the admin console under **DNS**, turn on **MagicDNS** and **HTTPS
    Certificates**.
 5. **Define the Service.** In the admin console, open **Services > Advertise >
