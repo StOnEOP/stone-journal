@@ -296,6 +296,77 @@ Open `http://127.0.0.1:3300`. To start over with an empty database, run
 `docker compose -f deploy/board/compose.yaml down` and
 `docker volume rm pq-journal-db`.
 
+### Updates
+
+Shipping is a push to the fork's `main`. The `check` workflow runs
+`npm run check` and the board tests; only if it passes does the `image`
+workflow build the arm64 image and push `ghcr.io/stoneop/stone-journal:main`
+and `:<commit sha>` to private GHCR. The board's `apps-update` timer runs
+every 5 minutes, pulls, and restarts whatever changed, so a push reaches the
+board within about 5 minutes. Both workflows run only on this fork.
+
+The routine for taking upstream changes:
+
+1. Merge upstream into the fork's `main` locally.
+2. Work through the [after-merge checklist](#after-merge-checklist), including
+   any new migrations.
+3. Push `main`.
+4. CI builds the image, and the board picks it up within about 5 minutes.
+
+`apps-update` only pulls images. If the merge or a fork change touched
+`deploy/board/compose.yaml` or `init-db.sh`, copy the new file to
+`/opt/apps/pq-journal/` yourself.
+
+### After-merge checklist
+
+Upstream changes can merge cleanly and still break the board. After merging,
+check the diff for:
+
+- A Supabase service other than `/rest/v1` (auth, storage). PostgREST only
+  serves `/rest/v1`.
+- Changes to how `api/_lib/supabase.ts` builds URLs. The board tests catch a
+  broken `/rest/v1` rewrite.
+- Vercel-only features: the Edge runtime, `rewrites`, per-function config.
+- A new npm runtime dependency in a handler. The runtime image has no
+  `node_modules`, so it would need adding to the board `Dockerfile`.
+- A `vercel.json` header `source` other than `/(.*)`. The board server refuses
+  to start on it.
+- New files under `supabase/migrations/`. Apply each one on the board by hand,
+  **before pushing the merge**, so new code never runs against a missing
+  column:
+
+  ```sh
+  ssh q8b 'cd /opt/apps/pq-journal && docker compose exec -T db psql -U postgres -v ON_ERROR_STOP=1' < supabase/migrations/<file>.sql
+  ```
+
+  This is safe ahead of the code because upstream migrations are additive and
+  idempotent, and the old code ignores new columns. Also copy the file into
+  `/opt/apps/pq-journal/supabase/migrations/`, so a fresh database gets it on
+  first start.
+
+### Pause updates
+
+To stop `apps-update` from pulling and restarting the journal, for example
+while testing something on the board:
+
+```sh
+touch /opt/apps/pq-journal/.no-auto-update
+```
+
+Delete the file to resume; the next timer run pulls the latest `:main`.
+
+### Roll back
+
+Every image is also tagged with its commit, so a bad release can be undone by
+pinning an older one. In `/opt/apps/pq-journal/compose.yaml`, change the app's
+image from `ghcr.io/stoneop/stone-journal:main` to
+`ghcr.io/stoneop/stone-journal:<commit sha>` (the full sha of a good commit on
+`main`), then run `docker compose up -d`. `apps-update` keeps pulling the
+pinned tag, which never changes, so the board stays there.
+
+When a fixed `main` is built, set the image back to `:main`. Rolling back the
+code doesn't undo migrations; restore a backup for that.
+
 ### Change the database passwords
 
 The `POSTGRES_PASSWORD` and `AUTHENTICATOR_PASSWORD` values in `.env` are only
