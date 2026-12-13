@@ -288,49 +288,87 @@ clear message if a required key is missing.
 ### First-time setup on the board
 
 The journal is reachable only through Tailscale, at
-`https://radxa-dragon-q8b.<tailnet>.ts.net/`. Nothing listens on the LAN.
+`https://journal.<tailnet>.ts.net/`. That name belongs to a **Tailscale
+Service** (`svc:journal`) that the board hosts, not to the board itself, so
+other apps on the board can get their own names later. Nothing listens on the
+LAN.
 
-1. **Tailscale.** Install it as a host package from Tailscale's apt repo and
-   join your tailnet. Join the PC and the phone too.
+1. **Tailscale.** Install it on the board as a host package from Tailscale's
+   apt repo, at a current release: Services need 1.86 or later, and 1.94.1
+   or later is recommended. `tailscale version` shows it.
 
    ```sh
    curl -fsSL https://tailscale.com/install.sh | sh   # adds the apt repo and installs
-   sudo tailscale up                                  # opens a login link
    ```
 
-2. **Admin console** (login.tailscale.com → DNS): turn on **MagicDNS** and
-   **HTTPS Certificates**. Leave the board's key expiry at the default.
-3. **Files.** Create `/opt/apps/pq-journal/` owned by `radxa`, and copy
+   Install Tailscale on the PC and the phone too, and sign them in with your
+   account.
+2. **Tag for the board.** In the admin console (login.tailscale.com), open
+   **Access controls**. A Service host must join under a tag, not your user
+   account. Add a tag owner to the policy, then save:
+
+   ```json
+   "tagOwners": {
+     "tag:apps": ["autogroup:admin"]
+   }
+   ```
+
+3. **Join the board under that tag.** Over LAN SSH:
+
+   ```sh
+   sudo tailscale up --advertise-tags=tag:apps   # opens a login link
+   ```
+
+   On the Machines page the board should show `tag:apps` and no user.
+4. **DNS.** In the admin console under **DNS**, turn on **MagicDNS** and **HTTPS
+   Certificates**.
+5. **Define the Service.** In the admin console, open **Services > Advertise >
+   Define a Service**. Name `journal`, endpoint `tcp:443`.
+6. **Let your devices reach it.** Add this entry to the policy's `grants`
+   list (create the list if the policy has none):
+
+   ```json
+   { "src": ["autogroup:member"], "dst": ["svc:journal"], "ip": ["443"] }
+   ```
+7. **Files.** Create `/opt/apps/pq-journal/` owned by `radxa`, and copy
    `compose.yaml`, `init-db.sh`, `backup.sh` and `supabase/` into it from the
    repo (see [Files on the board](#files-on-the-board)). Create `.env` as
    above, with `PQ_SUPABASE_DIR=./supabase`, mode `600`.
-4. **Start.** `apps-update` pulls `ghcr.io/stoneop/stone-journal:main` and
+8. **Start.** `apps-update` pulls `ghcr.io/stoneop/stone-journal:main` and
    brings the stack up, or start it now with `docker compose up -d`.
    `docker compose ps` should show `app`, `postgrest`, `db` (healthy) and
    `backup`.
-5. **Serve it on the tailnet.**
+9. **Host the Service.** On the board:
 
    ```sh
-   sudo tailscale serve --bg http://127.0.0.1:3300
-   tailscale serve status    # shows the https://…ts.net/ address
+   sudo tailscale serve --service=svc:journal --https=443 127.0.0.1:3300
    ```
 
-6. **Move your data in.** In the old browser, download a backup from the
-   Setup page. Open the new address, log in, and restore it on the Setup page.
+   It runs in the background, and tailscaled keeps the setting across
+   reboots. Until you approve the board it reports that admin approval is
+   needed: on the Services page, open `journal` and **Approve** the board
+   under *Service hosts*. The Service should then show as Connected.
+   `tailscale serve status` on the board shows the setting.
+10. **Move your data in.** In the old browser, download a backup from the
+    Setup page. Open `https://journal.<tailnet>.ts.net/`, log in, and restore
+    it on the Setup page.
 
-### Tailscale key expired
+The Service name and tailnet name appear in public Certificate Transparency
+logs, like machine names do. They resolve only inside the tailnet.
 
-The board's node key expires after the default period (180 days). When it
-does, the board drops off the tailnet and the address stops answering, but the
-stack keeps running and no data is lost.
+### Tailscale key expiry
 
-- **Renew from the board** over a LAN SSH session: `sudo tailscale up`, then
-  open the printed login link. `tailscale serve` settings survive
-  re-authentication. Check with `tailscale serve status`.
-- **Before it expires:** the admin console's Machines page shows the expiry
-  date, and Tailscale emails a warning. Re-authenticate early with
-  `sudo tailscale up --force-reauth` (run it over LAN SSH, since it drops the
-  tailnet connection briefly).
+A device tagged when it first signs in gets key expiry turned off, so the
+board should not drop off the tailnet on its own. The Machines page shows
+"Expiry disabled" for it.
+
+If it shows an expiry date instead (for example, the board was signed in as
+your user before it was tagged), open the board's **…** menu on the Machines
+page and choose **Disable key expiry**. If the key has already expired, the
+stack keeps running and no data is lost: over LAN SSH, run
+`sudo tailscale up --advertise-tags=tag:apps --force-reauth` and open the
+login link. The Service setting survives re-authentication; check with
+`tailscale serve status`.
 
 ### Try it on a PC first
 
