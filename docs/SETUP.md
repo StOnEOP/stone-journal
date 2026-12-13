@@ -285,6 +285,53 @@ Compose reads `.env` only to fill in `${VAR}` values in `compose.yaml`, and
 each service gets only the keys it needs. `docker compose config` fails with a
 clear message if a required key is missing.
 
+### First-time setup on the board
+
+The journal is reachable only through Tailscale, at
+`https://radxa-dragon-q8b.<tailnet>.ts.net/`. Nothing listens on the LAN.
+
+1. **Tailscale.** Install it as a host package from Tailscale's apt repo and
+   join your tailnet. Join the PC and the phone too.
+
+   ```sh
+   curl -fsSL https://tailscale.com/install.sh | sh   # adds the apt repo and installs
+   sudo tailscale up                                  # opens a login link
+   ```
+
+2. **Admin console** (login.tailscale.com → DNS): turn on **MagicDNS** and
+   **HTTPS Certificates**. Leave the board's key expiry at the default.
+3. **Files.** Create `/opt/apps/pq-journal/` owned by `radxa`, and copy
+   `compose.yaml`, `init-db.sh`, `backup.sh` and `supabase/` into it from the
+   repo (see [Files on the board](#files-on-the-board)). Create `.env` as
+   above, with `PQ_SUPABASE_DIR=./supabase`, mode `600`.
+4. **Start.** `apps-update` pulls `ghcr.io/stoneop/stone-journal:main` and
+   brings the stack up, or start it now with `docker compose up -d`.
+   `docker compose ps` should show `app`, `postgrest`, `db` (healthy) and
+   `backup`.
+5. **Serve it on the tailnet.**
+
+   ```sh
+   sudo tailscale serve --bg http://127.0.0.1:3300
+   tailscale serve status    # shows the https://…ts.net/ address
+   ```
+
+6. **Move your data in.** In the old browser, download a backup from the
+   Setup page. Open the new address, log in, and restore it on the Setup page.
+
+### Tailscale key expired
+
+The board's node key expires after the default period (180 days). When it
+does, the board drops off the tailnet and the address stops answering, but the
+stack keeps running and no data is lost.
+
+- **Renew from the board** over a LAN SSH session: `sudo tailscale up`, then
+  open the printed login link. `tailscale serve` settings survive
+  re-authentication. Check with `tailscale serve status`.
+- **Before it expires:** the admin console's Machines page shows the expiry
+  date, and Tailscale emails a warning. Re-authenticate early with
+  `sudo tailscale up --force-reauth` (run it over LAN SSH, since it drops the
+  tailnet connection briefly).
+
 ### Try it on a PC first
 
 From the repo root, with Docker running and `deploy/board/.env` created as
