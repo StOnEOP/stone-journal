@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import { join } from 'node:path';
 
 // The tests run the compiled handlers and server, as the board image does.
-// Then the tests themselves are type-checked against the compiled declarations.
+// Then the tests themselves are type-checked.
 export default function compile() {
   const tsc = createRequire(import.meta.url).resolve('typescript/bin/tsc');
   for (const config of ['tsconfig.json', 'tsconfig.test.json']) {

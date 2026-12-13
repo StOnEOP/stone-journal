@@ -1,6 +1,6 @@
 {
   // Type-checks the board tests and their config, which nothing else covers.
-  // compile.ts runs it after the build, whose declarations the test imports.
+  // compile.ts runs it after the build. The test takes its types from server.ts.
   "extends": "../../tsconfig.api.json",
   "compilerOptions": {
     "noEmit": true

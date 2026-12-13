@@ -4,8 +4,12 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, expect, test } from 'vitest';
-// The compiled server, as the board image runs it (built by compile.ts).
-import { startServer, type VercelConfig } from './build/deploy/board/server.js';
+import type * as BoardServer from './server.js';
+
+type VercelConfig = BoardServer.VercelConfig;
+// Run the compiled server, as the board image does (built by compile.ts), typed from its source.
+const compiled = new URL('./build/deploy/board/server.js', import.meta.url).href;
+const { startServer } = (await import(compiled)) as typeof BoardServer;
 
 const repo = join(import.meta.dirname, '../..');
 const apiDir = join(import.meta.dirname, 'build/api');
