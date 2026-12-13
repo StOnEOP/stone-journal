@@ -5,23 +5,23 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, expect, test } from 'vitest';
 // The compiled server, as the board image runs it (built by compile.ts).
-// @ts-expect-error -- compiled JavaScript, no type declarations
-import { startServer } from './build/deploy/board/server.js';
+import { startServer, type VercelConfig } from './build/deploy/board/server.js';
 
 const repo = join(import.meta.dirname, '../..');
 const apiDir = join(import.meta.dirname, 'build/api');
 const distDir = mkdtempSync(join(tmpdir(), 'board-dist-'));
 writeFileSync(join(distDir, 'index.html'), '<!doctype html><title>journal</title>');
-const vercelConfig = JSON.parse(readFileSync(join(repo, 'vercel.json'), 'utf8'));
+const vercelConfig = JSON.parse(readFileSync(join(repo, 'vercel.json'), 'utf8')) as Required<VercelConfig>;
 
 const servers: Server[] = [];
 afterEach(async () => {
   await Promise.all(servers.splice(0).map((s) => new Promise((r) => s.close(r))));
 });
 
+/** Track the server for cleanup and return its base URL, listening first if it isn't yet. */
 async function listen(server: Server): Promise<string> {
   servers.push(server);
-  await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+  if (!server.listening) await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
   return `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 }
 
@@ -39,9 +39,7 @@ test('a trades request reaches PostgREST at its root and the rows come back', as
   process.env.AUTH_PASSWORD = 'pw';
   process.env.AUTH_SECRET = 'secret';
 
-  const app = await startServer({ apiDir, distDir, vercelConfig, port: 0 });
-  servers.push(app);
-  const base = `http://127.0.0.1:${(app.address() as AddressInfo).port}`;
+  const base = await listen(await startServer({ apiDir, distDir, vercelConfig, port: 0 }));
 
   const login = await fetch(`${base}/api/auth`, {
     method: 'POST',
@@ -60,14 +58,13 @@ test('a trades request reaches PostgREST at its root and the rows come back', as
 });
 
 test('responses carry the vercel.json headers, and an unsupported source refuses to start', async () => {
-  const app = await startServer({ apiDir, distDir, vercelConfig, port: 0 });
-  servers.push(app);
-  const res = await fetch(`http://127.0.0.1:${(app.address() as AddressInfo).port}/`);
+  const base = await listen(await startServer({ apiDir, distDir, vercelConfig, port: 0 }));
+  const res = await fetch(`${base}/`);
   expect(res.status).toBe(200);
   expect(await res.text()).toContain('<title>journal</title>');
-  expect(res.headers.get('x-content-type-options')).toBe('nosniff');
-  expect(res.headers.get('x-frame-options')).toBe('DENY');
-  expect(res.headers.get('referrer-policy')).toBe('strict-origin-when-cross-origin');
+  const expected = vercelConfig.headers.flatMap((rule) => rule.headers);
+  expect(expected.length).toBeGreaterThan(0);
+  for (const { key, value } of expected) expect(res.headers.get(key)).toBe(value);
 
   const unsupported = { headers: [{ source: '/api/(.*)', headers: [{ key: 'X-Test', value: '1' }] }] };
   await expect(startServer({ apiDir, distDir, vercelConfig: unsupported, port: 0 })).rejects.toThrow('/api/(.*)');

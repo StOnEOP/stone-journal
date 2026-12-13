@@ -68,6 +68,9 @@ loop() {
     log "next dump in ${seconds}s"
     sleep "$seconds"
     dump_once || true
+    # Clear of 03:00 before working out the next wait, so a sleep that wakes
+    # a moment early can't dump twice the same night.
+    sleep 60
   done
 }
 

@@ -432,7 +432,9 @@ The `backup` service dumps the database every night at 03:00 Lisbon time with
 `pq-journal-YYYY-MM-DD.dump`, and only the newest 30 are kept. A failed dump
 leaves the existing ones alone and shows in `docker compose logs backup`. The
 dumps sit on the same disk as the database, so copy them elsewhere if you want
-them to survive a disk failure.
+them to survive a disk failure. Each dump is owned by root with mode 600, so
+reading one on the host (to copy it, say) needs `sudo`; the commands below read
+them inside containers, which run as root, and need no `sudo`.
 
 All commands below run in `/opt/apps/pq-journal`.
 

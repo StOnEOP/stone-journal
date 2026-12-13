@@ -3,6 +3,7 @@
   "extends": "../../tsconfig.api.json",
   "compilerOptions": {
     "noEmit": false,
+    "declaration": true,
     "rootDir": "../..",
     "outDir": "build"
   },

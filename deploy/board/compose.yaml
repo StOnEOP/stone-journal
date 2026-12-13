@@ -22,6 +22,7 @@ services:
       - postgrest
 
   postgrest:
+    # An exact release: PostgREST versions are MAJOR.MINOR, with no patch tags.
     image: postgrest/postgrest:v16.8
     restart: unless-stopped
     environment:

@@ -11,5 +11,3 @@
 dist
 deploy/board/build
 docs
-scripts
-server

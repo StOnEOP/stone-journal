@@ -43,7 +43,7 @@ export interface ServerOptions {
 
 type Handler = (req: VercelRequest, res: VercelResponse) => unknown;
 
-const BODY_LIMIT = 4.5 * 1024 * 1024; // Vercel's request body limit
+const BODY_LIMIT = 4_500_000; // Vercel's request body limit, 4.5 MB
 const SUPPORTED_SOURCE = '/(.*)';
 
 const CONTENT_TYPES: Record<string, string> = {
@@ -81,7 +81,11 @@ function globalHeaders(config: VercelConfig): [string, string][] {
 
 let fetchRewritten = false;
 
-/** Send ${SUPABASE_URL}/rest/v1/... to ${SUPABASE_URL}/..., the PostgREST root. */
+/**
+ * Send ${SUPABASE_URL}/rest/v1/... to ${SUPABASE_URL}/..., the PostgREST root.
+ * This wraps fetch for the whole process on purpose (ADR 0001): the handlers
+ * call fetch directly and stay unchanged from upstream.
+ */
 function rewriteRestFetch(): void {
   if (fetchRewritten) return;
   fetchRewritten = true;
@@ -92,7 +96,10 @@ function rewriteRestFetch(): void {
     const prefix = db && `${db.url}/rest/v1/`;
     if (!prefix || !href.startsWith(prefix)) return realFetch(input, init);
     const target = `${db.url}/${href.slice(prefix.length)}`;
-    return realFetch(input instanceof Request ? new Request(target, input) : target, init);
+    if (!(input instanceof Request)) return realFetch(target, init);
+    const { method, headers, body, signal, redirect } = input;
+    // A Request body is a stream, which Node only sends with duplex: 'half'.
+    return realFetch(new Request(target, { method, headers, body, signal, redirect, duplex: 'half' }), init);
   };
 }
 
@@ -147,25 +154,23 @@ function asVercelResponse(res: ServerResponse): VercelResponse {
     return vres;
   };
   vres.json = (body) => {
-    if (!vres.hasHeader('Content-Type')) vres.setHeader('Content-Type', 'application/json; charset=utf-8');
-    vres.end(JSON.stringify(body));
+    endJson(vres, body);
     return vres;
   };
+  // Strings and Buffers, as Vercel sends them; anything else goes out as JSON.
   vres.send = (body) => {
-    if (body === null || body === undefined) {
-      vres.end();
-    } else if (Buffer.isBuffer(body)) {
-      if (!vres.hasHeader('Content-Type')) vres.setHeader('Content-Type', 'application/octet-stream');
-      vres.end(body);
-    } else if (typeof body === 'object') {
-      vres.json(body);
-    } else {
-      if (!vres.hasHeader('Content-Type')) vres.setHeader('Content-Type', 'text/html; charset=utf-8');
-      vres.end(String(body));
-    }
+    if (typeof body !== 'string' && !Buffer.isBuffer(body)) return vres.json(body);
+    const type = typeof body === 'string' ? 'text/html; charset=utf-8' : 'application/octet-stream';
+    if (!vres.hasHeader('Content-Type')) vres.setHeader('Content-Type', type);
+    vres.end(body);
     return vres;
   };
   return vres;
+}
+
+function endJson(res: ServerResponse, body: unknown): void {
+  if (!res.hasHeader('Content-Type')) res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.end(JSON.stringify(body));
 }
 
 function sendError(res: ServerResponse, status: number, message: string): void {
@@ -174,8 +179,17 @@ function sendError(res: ServerResponse, status: number, message: string): void {
     return;
   }
   res.statusCode = status;
-  res.setHeader('Content-Type', 'application/json; charset=utf-8');
-  res.end(JSON.stringify({ error: message }));
+  res.removeHeader('Content-Type');
+  endJson(res, { error: message });
+}
+
+/** A path segment with its %-escapes decoded; a malformed escape is a 400. */
+function decodePath(path: string): string {
+  try {
+    return decodeURIComponent(path);
+  } catch {
+    throw new HttpError(400, 'Malformed URL');
+  }
 }
 
 async function loadHandler(apiDir: string, name: string): Promise<Handler | null> {
@@ -227,9 +241,9 @@ export async function startServer({ apiDir, distDir, vercelConfig, port = 3000 }
     try {
       const url = new URL(req.url ?? '/', 'http://board');
       const api = /^\/api\/([^/]+)\/?$/.exec(url.pathname);
-      if (api) await runApi(apiDir, decodeURIComponent(api[1]), url, req, res);
+      if (api) await runApi(apiDir, decodePath(api[1]), url, req, res);
       else if (url.pathname === '/api' || url.pathname.startsWith('/api/')) sendError(res, 404, 'Not found');
-      else await serveStatic(distDir, decodeURIComponent(url.pathname), req, res);
+      else await serveStatic(distDir, decodePath(url.pathname), req, res);
     } catch (err) {
       if (err instanceof HttpError) return sendError(res, err.status, err.message);
       console.error(err);
